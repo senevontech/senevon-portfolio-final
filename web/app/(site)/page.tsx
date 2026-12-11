@@ -1,4 +1,4 @@
-import { ScrollHero } from "@/components/hero/ScrollHero";
+import { BlockupHero } from "@/components/hero/BlockupHero";
 import { BuildReel } from "@/components/reel/BuildReel";
 import { StudioReveal } from "@/components/studio/StudioReveal";
 import { LightBeams } from "@/components/beams/LightBeams";
@@ -8,8 +8,8 @@ import { faqs, metrics, process, products, services } from "@/lib/content";
 export default function HomePage() {
   return (
     <>
-      {/* Hero: scroll-scrubbed Senevon tower story (see components/hero) */}
-      <ScrollHero />
+      {/* Hero: real-time 3D, a block assembling itself as you scroll (see components/hero/BlockupHero) */}
+      <BlockupHero />
 
       {/* What we build: eight video cards on OLED black (see components/reel) */}
       <BuildReel />

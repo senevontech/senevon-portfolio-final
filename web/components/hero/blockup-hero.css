@@ -1,0 +1,16 @@
+/* Real-time 3D hero (BlockupHero): additions on top of scroll-hero.css */
+
+/* The live scene fades in over the poster once it has drawn its first frame */
+.blockup-hero .scroll-hero__canvas {
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.blockup-hero[data-ready] .scroll-hero__canvas {
+  opacity: 1;
+}
+
+/* Until then the poster shows, so the canvas must not paint black over it */
+.blockup-hero[data-animated] .scroll-hero__canvas {
+  background: transparent;
+}
