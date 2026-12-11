@@ -1,0 +1,116 @@
+/* Splash curtain: solid orange, slides up when loading completes */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 var(--gutter) clamp(0.75rem, 3svh, 2rem);
+  background: #ff6a1a; /* Senevon orange, same as the hero film */
+  color: #0a0a0a;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.95s cubic-bezier(0.76, 0, 0.24, 1);
+  will-change: transform;
+  /* safety net: if scripts never run, lift the curtain anyway */
+  animation: splash-fallback 0.6s cubic-bezier(0.76, 0, 0.24, 1) 12s forwards;
+}
+
+.splash[data-phase="leaving"] {
+  transform: translate3d(0, -100%, 0);
+  pointer-events: none;
+  animation: none;
+}
+
+@keyframes splash-fallback {
+  to {
+    transform: translate3d(0, -100%, 0);
+    visibility: hidden;
+  }
+}
+
+/* SENEVON wordmark, centred; fades in letter by letter once loading completes */
+.splash__word {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: clamp(3.5rem, 1rem + 13vw, 15rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.splash__letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 0.28em, 0);
+  filter: blur(0.06em);
+  /* timing mirrored in Splash.tsx (WORD_IN_MS) */
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(0.15s + var(--i) * 70ms);
+}
+
+.splash:is([data-phase="brand"], [data-phase="leaving"]) .splash__letter {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* The count fades away as the wordmark arrives */
+.splash__corner {
+  transition: opacity 0.45s ease;
+}
+
+.splash:is([data-phase="brand"], [data-phase="leaving"]) .splash__corner {
+  opacity: 0;
+}
+
+/* Oversized count in the bottom-right corner */
+.splash__count {
+  display: flex;
+  align-items: flex-start;
+  font-size: clamp(7rem, 4rem + 18vw, 22rem);
+  font-weight: 600;
+  line-height: 0.78;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.12; /* rises with the count (set by script) */
+}
+
+.splash__pct {
+  margin-left: 0.04em;
+  font-size: 0.32em;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+/* No scrolling while the curtain is down */
+html[data-splash],
+html[data-splash] body {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash {
+    transition: opacity 0.25s linear;
+  }
+
+  .splash[data-phase="leaving"] {
+    transform: none;
+    opacity: 0;
+  }
+
+  .splash__letter {
+    transform: none;
+    filter: none;
+  }
+}

@@ -1,0 +1,300 @@
+/* "What we build": video cards on OLED black, sharp corners, oversized orange titles.
+   Base = static grid (reduced motion, short screens, no JS).
+   [data-pinned] = scroll-played stage: orange cubes rise into row one, row two stacks
+   on top of it, then the statement fades in. */
+.reel {
+  --oled: #000;
+  --ink: #f4f3ef;
+  --ink-muted: rgb(244 243 239 / 0.62);
+  --accent: #ff6a1a; /* same orange as the hero film */
+
+  position: relative;
+  background: var(--oled);
+  color: var(--ink);
+  padding-block: var(--section-space);
+}
+
+.reel__eyebrow {
+  margin-bottom: clamp(2.5rem, 2rem + 2vw, 4rem);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.reel__grid {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(3rem, 2rem + 3vw, 5.5rem) clamp(1.25rem, 3vw, 2.75rem);
+}
+
+.reel__card {
+  position: relative;
+  display: grid;
+  align-content: start;
+}
+
+/* Media: sharp corners, greyscale so the orange carries the colour */
+.reel__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 0;
+  background: #0a0a0a;
+}
+
+.reel__media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) brightness(0.7) contrast(1.1);
+  transition:
+    filter 0.5s ease,
+    transform 0.9s ease;
+}
+
+/* Orange duotone on hover: multiply over the greyscale clip (blacks stay black) */
+.reel__media::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--accent);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+/* Fade to black at the foot, under the title */
+.reel__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0) 45%, rgb(0 0 0 / 0.88) 100%);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .reel__card:hover .reel__media video {
+    filter: grayscale(1) brightness(0.95) contrast(1.1);
+    transform: scale(1.03);
+  }
+
+  .reel__card:hover .reel__media::before {
+    opacity: 0.9;
+  }
+}
+
+.reel__meta {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.reel__text {
+  position: relative;
+  z-index: 2;
+}
+
+/* Oversized title, pulled up over the bottom of the clip */
+.reel__title {
+  margin-top: -0.55em;
+  padding-inline: 0.04em;
+  font-size: clamp(2.75rem, 1.2rem + 4.6vw, 5.75rem);
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+  color: var(--accent);
+  text-wrap: balance;
+}
+
+.reel__line {
+  margin-top: 1rem;
+  max-width: 40ch;
+  color: var(--ink-muted);
+}
+
+/* The orange cube a card starts as, and the shade it takes when covered (pinned only) */
+.reel__cube,
+.reel__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reel__cube {
+  background: var(--accent);
+}
+
+.reel__shade {
+  background: #000;
+}
+
+/* Statement: oversized, grey, at half opacity */
+.reel__statement {
+  margin-top: clamp(4rem, 3rem + 4vw, 7rem);
+  max-width: 20ch;
+  font-size: clamp(2.5rem, 1rem + 5vw, 6.5rem);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  color: #9b9b9b;
+  opacity: 0.5;
+  text-wrap: balance;
+}
+
+@media (max-width: 45rem) {
+  .reel__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================== pinned stage */
+.reel[data-pinned] {
+  height: calc(100svh + 230svh);
+  padding-block: 0;
+}
+
+.reel[data-pinned] .reel__pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.reel[data-pinned] .reel__inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-top: clamp(4.5rem, 10svh, 7rem);
+  padding-bottom: clamp(1.5rem, 5svh, 3rem);
+}
+
+.reel[data-pinned] .reel__eyebrow {
+  margin-bottom: clamp(1.25rem, 4svh, 2.5rem);
+}
+
+/* One row of four, both rows in the same cells (row two lands on row one) */
+.reel[data-pinned] .reel__grid {
+  --gap: clamp(0.75rem, 1.6vw, 1.5rem);
+  /* card width: four across, capped so card + statement fit the screen height */
+  --w: min(
+    calc((min(100vw, 76rem) - 2 * var(--gutter) - 3 * var(--gap)) / 4),
+    calc((100svh - 25rem) * 0.75)
+  );
+  grid-template-columns: repeat(4, var(--w));
+  grid-template-rows: auto;
+  gap: var(--gap);
+  justify-content: center;
+}
+
+.reel[data-pinned] .reel__card {
+  grid-row: 1;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  background: #0a0a0a;
+}
+
+.reel[data-pinned] .reel__card:nth-child(4n + 1) { grid-column: 1; }
+.reel[data-pinned] .reel__card:nth-child(4n + 2) { grid-column: 2; }
+.reel[data-pinned] .reel__card:nth-child(4n + 3) { grid-column: 3; }
+.reel[data-pinned] .reel__card:nth-child(4n + 4) { grid-column: 4; }
+
+.reel[data-pinned] .reel__media {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+}
+
+.reel[data-pinned] .reel__meta {
+  padding: 0.7rem 0.8rem;
+  font-size: 0.625rem;
+}
+
+.reel[data-pinned] .reel__text {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0 0.85rem 0.9rem;
+}
+
+.reel[data-pinned] .reel__title {
+  margin-top: 0;
+  font-size: clamp(1.5rem, 0.5rem + 2vw, 2.6rem);
+}
+
+.reel[data-pinned] .reel__line {
+  margin-top: 0.45rem;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.reel[data-pinned] .reel__statement {
+  margin-top: auto;
+  max-width: 22ch;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+/* Narrow screens: each row of four lands as a 2 x 2 block */
+@media (max-width: 45rem) {
+  .reel[data-pinned] .reel__grid {
+    --w: min(calc((100vw - 2 * var(--gutter) - var(--gap)) / 2), calc((100svh - 19rem) * 0.375));
+    grid-template-columns: repeat(2, var(--w));
+    grid-template-rows: auto auto;
+  }
+
+  .reel[data-pinned] .reel__card:nth-child(4n + 1) { grid-area: 1 / 1; }
+  .reel[data-pinned] .reel__card:nth-child(4n + 2) { grid-area: 1 / 2; }
+  .reel[data-pinned] .reel__card:nth-child(4n + 3) { grid-area: 2 / 1; }
+  .reel[data-pinned] .reel__card:nth-child(4n + 4) { grid-area: 2 / 2; }
+
+  .reel[data-pinned] .reel__meta span + span,
+  .reel[data-pinned] .reel__line {
+    display: none;
+  }
+
+  .reel[data-pinned] .reel__title {
+    font-size: clamp(1.15rem, 5.2vw, 1.6rem);
+  }
+
+  .reel[data-pinned] .reel__statement {
+    font-size: clamp(2rem, 9vw, 2.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel__media video,
+  .reel__media::before {
+    transition: none;
+  }
+
+  .reel__card:hover .reel__media video {
+    transform: none;
+  }
+}

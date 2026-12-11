@@ -1,0 +1,460 @@
+/* Senevon Studio: the games brand. Electric lime, its own look inside the Senevon site.
+   Base = static lime section with the title and a plain grid (reduced motion, short
+   screens, no JS).
+   [data-pinned] = scroll-played: a lime square rises and fills the screen, the title
+   arrives and shrinks into the corner, then three rows of gameplay cards rise from black
+   squares and stack. The lime square only moves and scales, so it is never repainted. */
+.studio {
+  --lime: #a8ff05;
+  --lime-ink: #0b0d05; /* near-black with a lime cast, for text on lime */
+  --card-ink: #f4f3ef;
+  --card-muted: rgb(244 243 239 / 0.66);
+
+  position: relative;
+  background: #000; /* continues the reel's OLED black until the lime takes over */
+}
+
+.studio__pin {
+  position: relative;
+}
+
+/* The lime square (pinned only). Sized by script to clear the screen at scale 1. */
+.studio__shape {
+  display: none;
+}
+
+.studio__layer {
+  padding-block: var(--section-space);
+  background: var(--lime);
+  color: var(--lime-ink);
+}
+
+.studio__content {
+  width: 100%;
+}
+
+.studio__eyebrow {
+  margin-bottom: clamp(1rem, 2.5svh, 1.75rem);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.studio__title {
+  font-size: clamp(3.75rem, 0.75rem + 12.5vw, 15rem);
+  font-weight: 600;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+  transform-origin: 0 0; /* shrinks into the top-left corner */
+}
+
+/* Subtitle: oversized, in the title's ink at 30% */
+.studio__subtitle {
+  max-width: 24ch;
+  font-size: clamp(2rem, 1rem + 4vw, 5rem);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -1px;
+  color: var(--lime-ink);
+  opacity: 0.3;
+  text-wrap: balance;
+}
+
+/* ---- cards: 3:4, sharp corners, black frames on lime */
+.studio__stage {
+  margin-top: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+}
+
+.studio__deck {
+  margin-top: clamp(3rem, 2rem + 4vw, 6rem);
+}
+
+.studio__grid {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.75rem, 1.6vw, 1.5rem);
+}
+
+.studio__card {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 0;
+  background: #000;
+  color: var(--card-ink);
+}
+
+.studio__media {
+  position: absolute;
+  inset: 0;
+}
+
+.studio__media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.82) saturate(0.95);
+}
+
+/* Fade to black at the foot, under the title */
+.studio__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0) 42%, rgb(0 0 0 / 0.9) 100%);
+  pointer-events: none;
+}
+
+.studio__meta {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--card-muted);
+}
+
+.studio__text {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  padding: 0 0.85rem 0.9rem;
+}
+
+.studio__card-title {
+  font-size: clamp(1.5rem, 0.5rem + 2vw, 2.6rem);
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+  color: var(--lime);
+}
+
+.studio__line {
+  margin-top: 0.45rem;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--card-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* The black square a card starts as, and the shade it takes when covered (pinned only) */
+.studio__cube,
+.studio__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  opacity: 0;
+  background: #000;
+  pointer-events: none;
+}
+
+@media (max-width: 45rem) {
+  .studio__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .studio__meta span + span,
+  .studio__line {
+    display: none;
+  }
+
+  .studio__card-title {
+    font-size: clamp(1.15rem, 5.2vw, 1.6rem);
+  }
+}
+
+/* ---- the games site link: oversized, in a sharp lime box, a line under it.
+   Static: a black band after the lime section. Pinned: under the shrunken globe. */
+.studio__end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--section-space) var(--gutter, 1.25rem);
+  background: #000;
+}
+
+.studio__slot {
+  display: none;
+}
+
+.studio__site {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.studio__link {
+  display: block;
+  max-width: 100%;
+  overflow: hidden; /* the text rises inside it */
+  padding: 0.1em 0.26em 0.14em;
+  background: var(--lime);
+  color: var(--lime-ink);
+  border-radius: 0;
+  font-size: clamp(2.25rem, 0.5rem + 7.2vw, 8.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -1px;
+  white-space: nowrap;
+}
+
+.studio__link-text {
+  display: block;
+}
+
+.studio__visit {
+  display: inline-flex;
+  gap: 0.4em;
+  align-items: baseline;
+  margin-top: clamp(0.9rem, 2.2svh, 1.6rem);
+  font-size: clamp(1rem, 0.85rem + 0.6vw, 1.4rem);
+  color: var(--card-muted);
+  transition: color 0.2s ease;
+}
+
+.studio__arrow {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.studio__site:hover .studio__visit,
+.studio__site:focus-visible .studio__visit {
+  color: var(--lime);
+}
+
+.studio__site:hover .studio__arrow,
+.studio__site:focus-visible .studio__arrow {
+  transform: translate(0.15em, -0.15em);
+}
+
+.studio__site:focus-visible {
+  outline: none;
+}
+
+.studio__site:focus-visible .studio__link {
+  outline: 3px solid var(--card-ink);
+  outline-offset: 4px;
+}
+
+/* ============================================================== pinned stage */
+.studio[data-pinned] {
+  height: calc(100svh + var(--studio-run, 396svh)); /* set from PACE in StudioReveal.tsx */
+}
+
+.studio[data-pinned] .studio__pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.studio[data-pinned] .studio__pin[data-covered] {
+  background: var(--lime);
+}
+
+/* Act 4: once the circles take over, black shows between them */
+.studio[data-pinned] .studio__pin[data-divided] {
+  background: #000;
+}
+
+/* Act 4 circles (placed and sized by script). Drawn at their largest, covering size and
+   only ever scaled down, so they stay crisp and are never repainted. */
+.studio__dots {
+  display: none;
+}
+
+.studio[data-pinned] .studio__dots {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Act 5: the dotted globe (drawn by script) */
+.studio__globe {
+  display: none;
+}
+
+.studio[data-pinned] .studio__globe {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Act 6: the globe's slot (read by script for its final size and place), then the link */
+.studio[data-pinned] .studio__end {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  justify-content: center;
+  padding: clamp(1.25rem, 4svh, 3rem) var(--gutter, 1.25rem);
+  background: transparent;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.studio[data-pinned] .studio__slot {
+  display: block;
+  flex: none;
+  width: 1px;
+  height: min(44svh, 62vw);
+  margin-bottom: clamp(1.25rem, 4svh, 3rem);
+}
+
+.studio[data-pinned] .studio__site {
+  pointer-events: auto;
+}
+
+.studio[data-pinned] .studio__visit {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.studio__dots > span {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--lime);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.studio[data-pinned] .studio__shape {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200vmax;
+  height: 200vmax;
+  border-radius: 18%;
+  background: var(--lime);
+  /* centred, at full size: Chrome rasterises a will-change layer once, at the scale it
+     starts with, so it must start large (it is then only ever scaled down: always crisp) */
+  transform: translate(-50%, -50%);
+  visibility: hidden;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.studio[data-pinned] .studio__layer {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  background: transparent; /* the lime comes from the square underneath */
+}
+
+/* Title, subtitle and cards share one column, a little wider than the site's text column,
+   so the text and the cards start on the same left edge */
+.studio[data-pinned] .studio__content,
+.studio[data-pinned] .studio__stage {
+  max-width: 86rem;
+}
+
+/* Act 1 title: centred on the screen, then moved by script */
+.studio[data-pinned] .studio__content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.studio[data-pinned] .studio__title {
+  will-change: transform;
+}
+
+/* Act 2 stage: under the shrunken title (--studio-head, set by script): the subtitle, then
+   the deck of cards filling the rest of the screen */
+.studio[data-pinned] .studio__stage {
+  position: absolute;
+  inset: 0;
+  margin-block: 0; /* keep the container's auto inline margins: centred */
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--studio-head, 9rem);
+  padding-bottom: clamp(1.5rem, 5svh, 3rem);
+  pointer-events: none;
+}
+
+.studio[data-pinned] .studio__subtitle {
+  flex: none;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+/* The deck takes the remaining height; cards size to fit it (container query units) */
+.studio[data-pinned] .studio__deck {
+  flex: 1;
+  min-height: 0;
+  margin-top: 0;
+  padding-top: clamp(2.25rem, 6svh, 3.5rem); /* room for the rows peeking out behind */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  container-type: size;
+}
+
+.studio[data-pinned] .studio__grid {
+  --gap: clamp(0.75rem, 1.6vw, 1.5rem);
+  /* four across the shared column (cqw: its exact width, no scrollbar guesswork), capped
+     by the height left under the subtitle; any spare width goes to the right, so the
+     cards always start on the text's left edge */
+  --w: min(calc((100cqw - 3 * var(--gap)) / 4), calc(100cqh * 0.75));
+  grid-template-columns: repeat(4, var(--w));
+  gap: var(--gap);
+  justify-content: start;
+  pointer-events: auto;
+}
+
+.studio[data-pinned] .studio__card {
+  grid-row: 1;
+  visibility: hidden; /* shown by script as its square pops up */
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.studio[data-pinned] .studio__card:nth-child(4n + 1) { grid-column: 1; }
+.studio[data-pinned] .studio__card:nth-child(4n + 2) { grid-column: 2; }
+.studio[data-pinned] .studio__card:nth-child(4n + 3) { grid-column: 3; }
+.studio[data-pinned] .studio__card:nth-child(4n + 4) { grid-column: 4; }
+
+/* Narrow screens: each row of four lands as a 2 x 2 block */
+@media (max-width: 45rem) {
+  .studio[data-pinned] .studio__grid {
+    --w: min(calc((100cqw - var(--gap)) / 2), calc((100cqh - var(--gap)) * 0.375));
+    grid-template-columns: repeat(2, var(--w));
+  }
+
+  .studio[data-pinned] .studio__card:nth-child(4n + 1) { grid-area: 1 / 1; }
+  .studio[data-pinned] .studio__card:nth-child(4n + 2) { grid-area: 1 / 2; }
+  .studio[data-pinned] .studio__card:nth-child(4n + 3) { grid-area: 2 / 1; }
+  .studio[data-pinned] .studio__card:nth-child(4n + 4) { grid-area: 2 / 2; }
+}
