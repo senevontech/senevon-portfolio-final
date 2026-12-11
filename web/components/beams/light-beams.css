@@ -33,12 +33,68 @@
   object-position: 50% 70%;
 }
 
+/* ---- the people: the silhouette artwork over the film, positioned in the film frame's box
+   (set by script), each figure standing with its feet on its spot, its reflection below */
+.beams__people {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  container-type: size; /* 100cqh = the frame's height: figures scale with the film */
+  pointer-events: none;
+}
+
+.beams__person {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.beams__figure,
+.beams__reflection {
+  position: absolute;
+  left: 0;
+  display: block;
+  width: auto;
+  max-width: none;
+  height: calc(var(--h) * 100cqh);
+}
+
+.beams__figure {
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+/* the mirror floor: the figure upside down under its feet, fading away from them */
+.beams__reflection {
+  top: 0;
+  opacity: 0.42;
+  transform: translateX(-50%) scaleY(-1);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.5) 22%, transparent 62%);
+  mask-image: linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.5) 22%, transparent 62%);
+}
+
+.beams__person[data-flip] .beams__figure {
+  transform: translateX(-50%) scaleX(-1);
+}
+
+.beams__person[data-flip] .beams__reflection {
+  transform: translateX(-50%) scale(-1, -1);
+}
+
 /* ============================================================== pinned stage */
 .beams[data-pinned] {
-  height: calc(100svh + var(--beams-run, 165svh));
+  height: calc(100svh + var(--beams-run, 150svh));
 }
 
 .beams[data-pinned] .beams__pin {
   position: sticky;
   top: 0;
+}
+
+/* the people fade in by script (opacity only) */
+.beams[data-pinned] .beams__person {
+  opacity: 0;
+  will-change: opacity;
 }

@@ -1,44 +1,85 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { watchLayout } from "@/lib/watchLayout";
 import "./light-beams.css";
 
 /*
  * Light beams: a full screen of black that pins, and scrolling raises seven orange light
- * beams from a glossy floor (scrubbed, so scrolling back lowers them). The picture is a film
+ * beams from a glossy floor (scrubbed, so scrolling back lowers them). The beams are a film
  * rendered in Blender (Cycles: glowing glass columns, a thin haze, a mirror floor, bloom),
  * played by the scroll position on a canvas, like the hero.
- * Depth: one beam in front, then two, two and two further back; the front one rises first,
- * then each level behind it. On the next scroll, people appear: dark silhouettes standing
- * before the light (some against the beams, some against the glow they cast on the far
- * wall), mirrored in the floor.
+ * Depth: one beam in front, then pairs further back (five beams on wide screens, three on
+ * phones); the front one rises first, then each level behind it.
+ * On the next scroll, people appear: the silhouette artwork (public/beams/people), placed by
+ * the page over the film where each would stand in the rendered room (positions and sizes
+ * projected from the Blender camera), with a reflection in the glossy floor, fading in from
+ * the front back. Being page elements, they are sharp at any size and can be swapped freely.
  *
  * Smoothness (as the hero): the playhead glides toward the scroll position (frame-rate
  * independent), the two frames either side of it are blended so motion never steps, frames
  * are decoded off the main thread (ImageBitmap) in a window around the playhead, the canvas
- * is never larger than the frames, and scrolling never reads layout. Frames only start to
- * download as the section approaches, so they never compete with the hero's.
+ * is never larger than the frames, and scrolling never reads layout; the people only change
+ * opacity. Frames only start to download as the section approaches.
  * Reduced motion, short screens and no JavaScript: the finished picture as a still.
  */
 
-const FRAMES = 85; // 1-61: the beams rise; 62-85: the people appear
+const FRAMES = 61;
 // Bump when the frames are re-rendered: same file names, so browsers must not reuse old ones
-const FILM = "beams-4";
+const FILM = "beams-6";
+const FRAME_SIZE = { wide: [1600, 900], tall: [720, 1280] } as const;
 const SETS = {
   wide: { dir: "/beams/desktop", poster: `/beams/poster-desktop.jpg?v=${FILM}` },
   tall: { dir: "/beams/mobile", poster: `/beams/poster-mobile.jpg?v=${FILM}` }
 } as const;
 const TALL_QUERY = "(max-aspect-ratio: 4/5)";
 
-// Timeline in screen-heights of scroll (svh): the film plays over the first FILM_SVH (the
-// beams rise over 0-100, the people fade in over 100-140), then the picture holds until the
-// pin releases
-const RUN_SVH = 165;
-const FILM_SVH = 140;
+// Timeline in screen-heights of scroll (svh): the beams rise over 0-100 (the film), the
+// people fade in over 104-126, then everything holds until the pin releases
+const RUN_SVH = 150;
+const FILM_SVH = 100;
+const PERSON_FADE = 14;
 const SMOOTH_MS = 90; // same feel as the sections above
 
+// The silhouettes (the supplied artwork, cropped and made solid black)
+const ART = {
+  suit: "/beams/people/suit.webp",
+  casual1: "/beams/people/casual-1.webp",
+  casual2: "/beams/people/casual-2.webp"
+} as const;
+
+/* Where each person stands, as fractions of the film frame (projected from the Blender
+   camera): x = centre, foot = feet (from the top), h = height. One person in front of each
+   beam: five on wide screens (16:9 film), three on phones (9:16 film). Listed front to back,
+   which is also the order they appear in. */
+type Person = { art: keyof typeof ART; flip: boolean; x: number; foot: number; h: number; start: number };
+const PEOPLE: Record<"wide" | "tall", Person[]> = {
+  wide: [
+    { art: "casual1", flip: false, x: 0.5, foot: 0.88466, h: 0.29889, start: 104 },
+    { art: "suit", flip: true, x: 0.2, foot: 0.86304, h: 0.21953, start: 106 },
+    { art: "suit", flip: false, x: 0.8, foot: 0.86304, h: 0.22835, start: 108 },
+    { art: "casual2", flip: true, x: 0.35, foot: 0.83951, h: 0.1367, start: 110 },
+    { art: "casual2", flip: false, x: 0.65, foot: 0.83951, h: 0.14183, start: 112 }
+  ],
+  tall: [
+    { art: "casual1", flip: false, x: 0.5, foot: 0.77795, h: 0.13398, start: 104 },
+    { art: "suit", flip: true, x: 0.24815, foot: 0.76826, h: 0.0984, start: 106 },
+    { art: "suit", flip: false, x: 0.75185, foot: 0.76826, h: 0.10236, start: 108 }
+  ]
+};
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const frameUrl = (dir: string, i: number) => `${dir}/${String(i + 1).padStart(3, "0")}.webp?v=${FILM}`;
+
+/** The film frame's box on screen: cover, the floor line kept near the bottom (the canvas
+    paint and the still's object-position use the same rule). */
+function frameBox(cw: number, ch: number, fw: number, fh: number) {
+  const s = Math.max(cw / fw, ch / fh);
+  const w = fw * s;
+  const h = fh * s;
+  return { left: (cw - w) / 2, top: (ch - h) * 0.7, width: w, height: h };
+}
 
 /** Load order: first and last, then halving strides so coverage grows evenly. */
 function loadOrder(): number[] {
@@ -58,7 +99,9 @@ function loadOrder(): number[] {
 
 export function LightBeams() {
   const sectionRef = useRef<HTMLDivElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const peopleRef = useRef<HTMLDivElement>(null);
   const [variant, setVariant] = useState<keyof typeof SETS>("wide");
   const [pinned, setPinned] = useState(false);
 
@@ -78,15 +121,35 @@ export function LightBeams() {
     };
   }, []);
 
+  // The people layer covers exactly the film frame's box, in both modes
+  useEffect(() => {
+    const pin = pinRef.current;
+    const people = peopleRef.current;
+    if (!pin || !people) return;
+    const [fw, fh] = FRAME_SIZE[variant];
+    const place = () => {
+      const b = frameBox(pin.clientWidth, pin.clientHeight, fw, fh);
+      people.style.left = `${b.left}px`;
+      people.style.top = `${b.top}px`;
+      people.style.width = `${b.width}px`;
+      people.style.height = `${b.height}px`;
+    };
+    place();
+    return watchLayout([pin], place);
+  }, [variant]);
+
   useEffect(() => {
     if (!pinned) return;
     const section = sectionRef.current;
     const canvas = canvasRef.current;
-    if (!section || !canvas) return;
+    const peopleLayer = peopleRef.current;
+    if (!section || !canvas || !peopleLayer) return;
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
+    const persons = [...peopleLayer.querySelectorAll<HTMLElement>(".beams__person")];
 
     const { dir } = SETS[variant];
+    const [FW, FH] = FRAME_SIZE[variant];
     const nav = navigator as Navigator & { deviceMemory?: number };
     const BUDGET = (nav.deviceMemory ?? 8) <= 4 ? 12 : 22; // decoded frames kept at once
     const PAD = Math.floor(BUDGET / 2) - 1;
@@ -101,9 +164,13 @@ export function LightBeams() {
 
     let sectionTop = 0;
     let run = 1;
-    let target = 0; // frame position wanted by the scroll (float)
-    let shown = 0; // frame position on screen, gliding toward target
+    let uTarget = 0; // scroll position in svh steps
+    let uShown = 0; // gliding toward uTarget
+    const frameAt = (u: number) => (Math.min(u, FILM_SVH) / FILM_SVH) * (FRAMES - 1);
+    let target = 0; // frame positions (float) for the decoder and the drawing
+    let shown = 0;
     let drawnKey = "";
+    const personKey: string[] = persons.map(() => "");
     let raf = 0;
     let lastTime = 0;
 
@@ -173,9 +240,7 @@ export function LightBeams() {
     // ---- drawing: blend the two frames either side of the playhead
     const size = () => {
       const dpr = window.devicePixelRatio || 1;
-      const iw = variant === "tall" ? 720 : 1600;
-      const ih = variant === "tall" ? 1280 : 900;
-      const k = Math.max(0.5, Math.min(dpr, 2, iw / canvas.clientWidth, ih / canvas.clientHeight));
+      const k = Math.max(0.5, Math.min(dpr, 2, FW / canvas.clientWidth, FH / canvas.clientHeight));
       const w = Math.round(canvas.clientWidth * k);
       const h = Math.round(canvas.clientHeight * k);
       if (canvas.width !== w || canvas.height !== h) {
@@ -187,10 +252,8 @@ export function LightBeams() {
     const paint = (f: Frame) => {
       const fw = "naturalWidth" in f ? f.naturalWidth : f.width;
       const fh = "naturalHeight" in f ? f.naturalHeight : f.height;
-      const cw = canvas.width;
-      const ch = canvas.height;
-      const s = Math.max(cw / fw, ch / fh); // cover; the floor line stays near the bottom
-      ctx.drawImage(f, (cw - fw * s) / 2, (ch - fh * s) * 0.7, fw * s, fh * s);
+      const b = frameBox(canvas.width, canvas.height, fw, fh);
+      ctx.drawImage(f, b.left, b.top, b.width, b.height);
     };
     const nearest = (i: number) => {
       for (let d = 0; d < FRAMES; d++) {
@@ -224,15 +287,27 @@ export function LightBeams() {
       ctx.globalAlpha = 1;
       paint(frames[n]!);
     };
+    // the people fade in, front to back
+    const drawPeople = () => {
+      for (let i = 0; i < persons.length; i++) {
+        const e = easeInOut(clamp01((uShown - PEOPLE[variant][i].start) / PERSON_FADE));
+        const key = e.toFixed(3);
+        if (key === personKey[i]) continue;
+        personKey[i] = key;
+        persons[i].style.opacity = key;
+      }
+    };
 
     const tick = (now: number) => {
       const dt = Math.min(64, now - lastTime || 16);
       lastTime = now;
-      shown += (target - shown) * (1 - Math.exp(-dt / SMOOTH_MS));
-      if (Math.abs(target - shown) < 0.01) shown = target;
+      uShown += (uTarget - uShown) * (1 - Math.exp(-dt / SMOOTH_MS));
+      if (Math.abs(uTarget - uShown) < 0.02) uShown = uTarget;
+      shown = frameAt(uShown);
       draw();
+      drawPeople();
       pump();
-      raf = shown === target ? 0 : requestAnimationFrame(tick);
+      raf = uShown === uTarget ? 0 : requestAnimationFrame(tick);
     };
     function wake() {
       if (!raf) {
@@ -242,8 +317,9 @@ export function LightBeams() {
     }
 
     const readScroll = () => {
-      const p = Math.min(1, Math.max(0, (window.scrollY - sectionTop) / run));
-      target = Math.min(1, (p * RUN_SVH) / FILM_SVH) * (FRAMES - 1);
+      const p = clamp01((window.scrollY - sectionTop) / run);
+      uTarget = p * RUN_SVH;
+      target = frameAt(uTarget);
     };
     const onScroll = () => {
       readScroll();
@@ -292,7 +368,9 @@ export function LightBeams() {
 
     measure();
     readScroll();
+    uShown = uTarget;
     shown = target;
+    drawPeople();
     window.addEventListener("scroll", onScroll, { passive: true });
     const unwatch = watchLayout([canvas], onResize);
     return () => {
@@ -302,6 +380,7 @@ export function LightBeams() {
       window.removeEventListener("scroll", onScroll);
       unwatch();
       frames.forEach((f) => f && release(f));
+      persons.forEach((p) => (p.style.opacity = ""));
     };
   }, [pinned, variant]);
 
@@ -313,7 +392,7 @@ export function LightBeams() {
       style={{ ["--beams-run" as string]: `${RUN_SVH}svh` }}
       aria-hidden="true"
     >
-      <div className="beams__pin">
+      <div ref={pinRef} className="beams__pin">
         {pinned ? (
           <canvas ref={canvasRef} className="beams__canvas" />
         ) : (
@@ -323,6 +402,24 @@ export function LightBeams() {
             <img className="beams__still" src={SETS.wide.poster} alt="" loading="lazy" decoding="async" />
           </picture>
         )}
+        <div ref={peopleRef} className="beams__people">
+          {PEOPLE[variant].map((p, i) => {
+            const { foot, h } = p;
+            return (
+              <div
+                key={i}
+                className="beams__person"
+                data-flip={p.flip ? "" : undefined}
+                style={{ left: `${p.x * 100}%`, top: `${foot * 100}%`, ["--h" as string]: h } as CSSProperties}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="beams__figure" src={ART[p.art]} alt="" decoding="async" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="beams__reflection" src={ART[p.art]} alt="" decoding="async" />
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
