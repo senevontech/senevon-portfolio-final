@@ -43,6 +43,11 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Lenis drives wheel scrolling (components/SmoothScroll.tsx): no native smoothing on top */
+html.lenis.lenis-smooth {
+  scroll-behavior: auto;
+}
+
 body {
   background: var(--bg);
   color: var(--fg);

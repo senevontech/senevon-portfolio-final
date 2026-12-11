@@ -1,6 +1,7 @@
 import { ScrollHero } from "@/components/hero/ScrollHero";
 import { BuildReel } from "@/components/reel/BuildReel";
 import { StudioReveal } from "@/components/studio/StudioReveal";
+import { LightBeams } from "@/components/beams/LightBeams";
 import { ContactButton } from "@/components/SiteModals";
 import { faqs, metrics, process, products, services } from "@/lib/content";
 
@@ -15,6 +16,9 @@ export default function HomePage() {
 
       {/* Senevon Studio: the games brand, in electric lime (see components/studio) */}
       <StudioReveal />
+
+      {/* Light beams: seven orange beams rise from the floor on black (see components/beams) */}
+      <LightBeams />
 
       {/* Services */}
       <section className="section" aria-labelledby="services-title">

@@ -1,0 +1,44 @@
+/* Light beams: a rendered film of seven orange light beams rising in a dark hall, played by
+   the scroll position (see LightBeams.tsx).
+   Base = the finished picture as a still, one screen tall (reduced motion, short screens,
+   no JS). [data-pinned] = scroll-played on a canvas. */
+.beams {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  background: #000;
+}
+
+.beams__pin {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: #000;
+}
+
+.beams__pin picture {
+  display: contents;
+}
+
+.beams__canvas,
+.beams__still {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.beams__still {
+  object-fit: cover;
+  object-position: 50% 70%;
+}
+
+/* ============================================================== pinned stage */
+.beams[data-pinned] {
+  height: calc(100svh + var(--beams-run, 165svh));
+}
+
+.beams[data-pinned] .beams__pin {
+  position: sticky;
+  top: 0;
+}

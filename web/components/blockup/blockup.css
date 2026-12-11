@@ -1,0 +1,100 @@
+/* /3dtest: the blockup scene rendered live (three.js) on a pinned canvas; scroll drives the timeline */
+
+.blockup {
+  --ink: #f4f3ef;
+  --ink-muted: rgb(244 243 239 / 0.7);
+  --void: #050507;
+  --ember: #ff2a12;
+
+  position: relative;
+  height: 100svh;
+  background: var(--void);
+  color: var(--ink);
+}
+
+/* ~4 screens of scroll for the 12.5 s timeline */
+.blockup[data-animated] {
+  height: 420svh;
+}
+
+.blockup__pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.blockup__canvas,
+.blockup__scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.blockup__canvas {
+  display: block;
+  background: var(--void);
+}
+
+.blockup__scrim {
+  background: linear-gradient(0deg, rgb(5 5 7 / 0.7) 0%, rgb(5 5 7 / 0) 32%);
+  pointer-events: none;
+}
+
+.blockup__caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(2.5rem, 7vh, 5rem);
+  display: grid;
+  gap: 0.35rem;
+}
+
+.blockup__caption .mono {
+  color: var(--ember);
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.blockup__line {
+  font-size: var(--text-h3);
+  max-width: 28ch;
+  line-height: 1.25;
+}
+
+.blockup__hud {
+  position: absolute;
+  top: clamp(5rem, 12vh, 7rem);
+  right: var(--gutter);
+  display: grid;
+  justify-items: end;
+  gap: 0.15rem;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.blockup__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgb(244 243 239 / 0.1);
+}
+
+.blockup__bar span {
+  display: block;
+  height: 100%;
+  background: var(--ember);
+  transform-origin: left;
+}
+
+.blockup__status {
+  position: absolute;
+  inset: auto 0 40% 0;
+  color: var(--ink-muted);
+}

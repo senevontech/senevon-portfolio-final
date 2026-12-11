@@ -183,6 +183,34 @@
   transition: opacity 0.5s ease;
 }
 
+.scroll-hero__outro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.scroll-hero__tip {
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.scroll-hero__tip-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .scroll-hero__tip-mouse {
+    display: none;
+  }
+
+  .scroll-hero__tip-touch {
+    display: inline;
+  }
+}
+
 /* Progress rail, hint, skip ----------------------------------------------- */
 .scroll-hero__rail {
   position: absolute;
