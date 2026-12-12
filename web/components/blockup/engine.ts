@@ -103,7 +103,7 @@ export function startBlockup(opts: BlockupOptions): () => void {
     if (disposed) return;
     // phones and small GPUs skip the costly passes (AO, depth of field, glass)
     const hq = !window.matchMedia("(pointer: coarse)").matches && (navigator.hardwareConcurrency ?? 4) >= 4;
-    // dev: ?fx=ao,dof,msaa,spill switches effects off; ?bench exposes window.__blockupBench()
+    // dev: ?fx=ao,dof,msaa,spill,shadow switches effects off; ?bench exposes window.__blockupBench()
     const off = new Set((new URLSearchParams(window.location.search).get("fx") ?? "").split(","));
 
     // ---------------------------------------------------------------- renderer
@@ -119,7 +119,9 @@ export function startBlockup(opts: BlockupOptions): () => void {
     // AgX as in Blender (exposure +0.2 EV); the "Punchy" look is applied in the grade pass
     renderer.toneMapping = THREE.AgXToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = true;
+    // phones: no shadow map. The scene is ~870 separately animated pieces, and the shadow pass
+    // draws them all a second time each frame (measured: 40 -> 30 ms a frame on a slowed phone)
+    renderer.shadowMap.enabled = hq && !off.has("shadow");
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const scene = new THREE.Scene();
@@ -247,7 +249,8 @@ export function startBlockup(opts: BlockupOptions): () => void {
     };
     const key = spot(yUp(-7.5, -2.0, 6.0), 1000, 40, 0xfff7ee);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    // phones: a quarter of the shadow map's pixels (it is redrawn every frame)
+    key.shadow.mapSize.set(hq ? 2048 : 1024, hq ? 2048 : 1024);
     key.shadow.camera.near = 3;
     key.shadow.camera.far = 30;
     key.shadow.bias = -0.0004;
@@ -805,7 +808,14 @@ export function startBlockup(opts: BlockupOptions): () => void {
       if (pct !== shownPct) opts.onProgress?.((shownPct = pct));
     };
 
+    // phones redraw at most 30 times a second: the scroll itself stays at full speed (it runs
+    // apart from the page's script), and the browser keeps half its time for everything else
+    const MIN_FRAME_MS = hq ? 0 : 32;
     const tick = (now: number) => {
+      if (MIN_FRAME_MS && now - last < MIN_FRAME_MS - 2) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(64, now - last || 16);
       last = now;
       const e = 1 - Math.exp(-dt / SMOOTH_MS);

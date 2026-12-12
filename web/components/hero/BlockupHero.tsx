@@ -60,20 +60,14 @@ export function BlockupHero() {
   const [intro, setIntro] = useState<"wait" | "play" | null>(null);
   const curtainUp = intro === "play";
 
-  // Phones and tablets (touch only, no hover) get the still: the live scene is an 11 MB download,
-  // holds the main thread for seconds while it sets up and is heavy to draw on every scroll.
-  // So do people who ask for reduced motion.
+  // The live scene and its scroll story run everywhere (phones get a lighter scene: see engine.ts);
+  // people who ask for reduced motion get the still
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const touch = window.matchMedia("(hover: none) and (pointer: coarse)");
-    const sync = () => setAnimated(!motion.matches && !touch.matches);
+    const sync = () => setAnimated(!motion.matches);
     sync();
     motion.addEventListener("change", sync);
-    touch.addEventListener("change", sync);
-    return () => {
-      motion.removeEventListener("change", sync);
-      touch.removeEventListener("change", sync);
-    };
+    return () => motion.removeEventListener("change", sync);
   }, []);
 
   // The 3D scene starts once the curtain lifts: setting it up (models, shaders) holds the main
