@@ -41,6 +41,9 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-behavior: smooth;
+  /* the scrollbar's space is always reserved: locking scrolling (the splash, the phone menu)
+     no longer makes the whole page jump sideways */
+  scrollbar-gutter: stable;
 }
 
 /* Lenis drives wheel scrolling (components/SmoothScroll.tsx): no native smoothing on top */

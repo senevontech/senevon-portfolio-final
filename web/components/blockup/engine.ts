@@ -867,6 +867,21 @@ export function startBlockup(opts: BlockupOptions): () => void {
     resize();
     readScroll();
     shown = target;
+    // Compile every material's shaders before the first draw, without blocking: the driver
+    // links them in the background (KHR_parallel_shader_compile). Drawing straight away made
+    // the browser wait on each link in turn, freezing the page for about a second.
+    // (compiled for the effects chain's off-screen buffer, where the scene is really drawn: a
+    // program is built per target type, so compiling for the screen would miss them all)
+    apply(shown);
+    place();
+    try {
+      renderer.setRenderTarget(composer.readBuffer);
+      await renderer.compileAsync(scene, camera);
+    } catch {
+      // older drivers: the first draw compiles them instead
+    } finally {
+      renderer.setRenderTarget(null);
+    }
     render();
     if (new URLSearchParams(window.location.search).has("bench")) {
       // dev only: time GPU-synchronised renders across the build, ms per frame

@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { designs, showcase } from "@/lib/content";
+import { lazyPosters } from "@/lib/lazyPosters";
 import { watchLayout } from "@/lib/watchLayout";
 import "./design-showcase.css";
 
@@ -84,6 +85,7 @@ export function DesignShowcase() {
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
+    const stopPosters = lazyPosters(grid); // posters load as the cards approach, not on page load
     const videos = [...grid.querySelectorAll("video")];
     const lowEnd = isLowEnd() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const small = () => pinned || window.innerWidth < 900;
@@ -117,6 +119,7 @@ export function DesignShowcase() {
     const onVis = () => videos.forEach((_, i) => syncVideo.current(i));
     document.addEventListener("visibilitychange", onVis);
     return () => {
+      stopPosters();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
       videos.forEach((v) => v.pause());
@@ -334,7 +337,7 @@ export function DesignShowcase() {
                             loop
                             playsInline
                             preload="none"
-                            poster={posterUrl(d.clip)}
+                            data-poster={posterUrl(d.clip)}
                             data-clip={d.clip}
                             aria-hidden="true"
                             tabIndex={-1}

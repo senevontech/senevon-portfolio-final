@@ -23,8 +23,8 @@ import { site } from "@/lib/content";
 type Surface = "light" | "dark";
 
 const SRC = {
-  light: "/logo/logo-dark-web.png", // dark lettering, for light surfaces
-  dark: "/logo/logo-light-web.png" // light lettering, for dark surfaces
+  light: "/logo/logo-dark-web.webp", // dark lettering, for light surfaces (lossless WebP)
+  dark: "/logo/logo-light-web.webp" // light lettering, for dark surfaces
 } as const;
 const WIDTH = 753;
 const HEIGHT = 160;

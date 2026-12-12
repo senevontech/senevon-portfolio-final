@@ -7,7 +7,9 @@ export const site = {
   tagline: "Design, engineering and consultancy.",
   description:
     "Senevon builds custom software, websites, web apps, business platforms and design systems for teams that need momentum without losing polish.",
-  careersEmail: "careers@senevon.in"
+  careersEmail: "careers@senevon.in",
+  // public address of the site: canonical links, the sitemap and social previews use it
+  url: "https://senevon.in"
 };
 
 export const nav = [

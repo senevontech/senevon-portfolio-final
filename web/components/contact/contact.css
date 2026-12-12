@@ -17,6 +17,15 @@
   pointer-events: none;
 }
 
+/* touch screens: a full-screen blur is heavy for phone GPUs; a plain, deeper veil instead */
+@media (hover: none) and (pointer: coarse) {
+  .contact__backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgb(0 0 0 / 0.72);
+  }
+}
+
 .contact__card {
   --cw: min(72rem, calc(100vw - 2 * var(--gutter)));
   --ch: min(47rem, calc(100svh - 6rem));

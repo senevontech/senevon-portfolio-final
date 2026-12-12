@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { builds, reelStatement } from "@/lib/content";
 import "./build-reel.css";
+import { lazyPosters } from "@/lib/lazyPosters";
 import { watchLayout } from "@/lib/watchLayout";
 
 /*
@@ -87,6 +88,7 @@ export function BuildReel() {
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
+    const stopPosters = lazyPosters(grid); // posters load as the cards approach, not on page load
     const videos = [...grid.querySelectorAll("video")];
     const lowEnd = isLowEnd() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const small = () => pinned || window.innerWidth < 900;
@@ -120,6 +122,7 @@ export function BuildReel() {
     const onVis = () => videos.forEach((_, i) => syncVideo.current(i));
     document.addEventListener("visibilitychange", onVis);
     return () => {
+      stopPosters();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
       videos.forEach((v) => v.pause());
@@ -308,7 +311,7 @@ export function BuildReel() {
                     loop
                     playsInline
                     preload="none"
-                    poster={posterUrl(b.clip)}
+                    data-poster={posterUrl(b.clip)}
                     data-clip={b.clip}
                     aria-hidden="true"
                     tabIndex={-1}

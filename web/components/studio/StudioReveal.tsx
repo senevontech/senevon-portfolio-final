@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { games, studio } from "@/lib/content";
+import { lazyPosters } from "@/lib/lazyPosters";
 import { watchLayout } from "@/lib/watchLayout";
 import "./studio-reveal.css";
 
@@ -140,6 +141,7 @@ export function StudioReveal() {
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
+    const stopPosters = lazyPosters(grid); // posters load as the cards approach, not on page load
     const videos = [...grid.querySelectorAll("video")];
     const lowEnd = isLowEnd() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const small = () => pinned || window.innerWidth < 900;
@@ -173,6 +175,7 @@ export function StudioReveal() {
     const onVis = () => videos.forEach((_, i) => syncVideo.current(i));
     document.addEventListener("visibilitychange", onVis);
     return () => {
+      stopPosters();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
       videos.forEach((v) => v.pause());
@@ -495,12 +498,18 @@ export function StudioReveal() {
 
     // the globe animates while it is shown, on screen and the tab visible: the size waves
     // run from the start, the idle spin only once it has formed
+    // (touch screens draw it at most 30 times a second: smooth enough for a slow spin, half the work)
+    const spinEvery = window.matchMedia("(hover: none) and (pointer: coarse)").matches ? 32 : 0;
+    let spinDrawn = 0;
     const spinTick = (now: number) => {
       const dt = Math.min(64, now - spinLast || 16);
       spinLast = now;
       clock += dt / 1000;
       if (globeG >= 1) spin += (GLOBE_SPIN * dt) / 1000;
-      renderGlobe();
+      if (now - spinDrawn >= spinEvery - 1) {
+        spinDrawn = now;
+        renderGlobe();
+      }
       spinRaf = requestAnimationFrame(spinTick);
     };
     const syncSpin = () => {
@@ -755,7 +764,7 @@ export function StudioReveal() {
                         loop
                         playsInline
                         preload="none"
-                        poster={posterUrl(g.clip)}
+                        data-poster={posterUrl(g.clip)}
                         data-clip={g.clip}
                         aria-hidden="true"
                         tabIndex={-1}

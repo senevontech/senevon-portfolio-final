@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { nav, socials } from "@/lib/content";
 import { lockScroll, onSmoothScroll } from "@/lib/smoothScroll";
+import { watchLayout } from "@/lib/watchLayout";
 import { Logo } from "./Logo";
 import { ContactButton } from "./SiteModals";
 import "./header.css";
@@ -37,17 +38,25 @@ export function SiteHeader() {
     let hiddenNow = false;
     let themeNow: Theme | null = null;
 
+    // where each themed section sits (measured on load and resize, never while scrolling);
+    // on scroll only the scroll position is compared and the section's data-theme read
+    // (sections that change colour while pinned update that attribute themselves)
+    let zones: { el: HTMLElement; top: number; bottom: number }[] = [];
+    const measure = () => {
+      zones = [...document.querySelectorAll<HTMLElement>("[data-theme]")]
+        .filter((el) => !header.contains(el) && !el.parentElement?.closest("[data-theme]"))
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { el, top: r.top + window.scrollY, bottom: r.bottom + window.scrollY };
+        });
+    };
     const readTheme = () => {
       raf = 0;
-      const box = header.getBoundingClientRect();
-      const y = Math.max(1, box.top + box.height / 2);
-      const hits = document.elementsFromPoint(window.innerWidth / 2, y);
+      const y = window.scrollY + 36; // the middle of the header bar
       let t: Theme = "light";
-      for (const el of hits) {
-        if (header.contains(el)) continue;
-        const owner = el.closest<HTMLElement>("[data-theme]");
-        if (owner && !header.contains(owner)) {
-          t = owner.dataset.theme as Theme;
+      for (const z of zones) {
+        if (y >= z.top && y < z.bottom) {
+          t = (z.el.dataset.theme as Theme) || "light";
           break;
         }
       }
@@ -66,16 +75,20 @@ export function SiteHeader() {
       schedule();
     };
 
+    measure();
     readTheme();
     const off = onSmoothScroll(onScroll);
-    window.addEventListener("resize", schedule);
+    const unwatch = watchLayout([document.body], () => {
+      measure();
+      schedule();
+    });
     // sections that change colour while pinned update their data-theme without scrolling
     const mo = new MutationObserver(schedule);
     mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-theme"] });
     return () => {
       cancelAnimationFrame(raf);
       off();
-      window.removeEventListener("resize", schedule);
+      unwatch();
       mo.disconnect();
     };
   }, [pathname]);

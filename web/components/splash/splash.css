@@ -54,8 +54,19 @@
 }
 
 /* The count fades away as the curtain lifts */
+/* a fixed box, so the counter never moves: its height doesn't depend on the font's metrics
+   (they change when the web font arrives) and the number keeps a three-digit width */
 .splash__corner {
+  display: block;
+  font-size: clamp(7rem, 4rem + 18vw, 22rem);
+  height: 0.78em;
   transition: opacity 0.45s ease;
+}
+
+.splash__num {
+  display: inline-block;
+  min-width: 3ch;
+  text-align: right;
 }
 
 .splash[data-phase="leaving"] .splash__corner {
@@ -66,7 +77,7 @@
 .splash__count {
   display: flex;
   align-items: flex-start;
-  font-size: clamp(7rem, 4rem + 18vw, 22rem);
+  font-size: 1em; /* set on .splash__corner */
   font-weight: 600;
   line-height: 0.78;
   letter-spacing: -0.06em;
