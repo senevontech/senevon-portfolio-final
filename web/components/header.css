@@ -1,0 +1,275 @@
+/* Site header (SiteHeader.tsx): fixed, transparent, minimal; its ink follows the section
+   under it (data-theme-ink), it slides away while scrolling down, phones get a full-screen
+   menu. The slide moves the bar, not the header box: a transform on the box would make the
+   fixed menu inside it measure from the bar instead of the screen. */
+.hd {
+  --hd-ink: #0d0d0c;
+  --hd-accent: #ff6a1a;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  pointer-events: none;
+  color: var(--hd-ink);
+}
+
+.hd[data-theme-ink="dark"],
+.hd[data-theme-ink="menu"] {
+  --hd-ink: #f4f3ef;
+}
+
+/* on orange the accent would vanish: hover lines go white there */
+.hd[data-theme-ink="orange"] {
+  --hd-accent: #fbfbf9;
+}
+
+.hd__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  max-width: 86rem;
+  padding-block: 1.25rem;
+  pointer-events: auto;
+  transition:
+    transform 0.55s var(--ease),
+    opacity 0.4s ease;
+}
+
+.hd[data-hidden] .hd__inner {
+  transform: translate3d(0, -120%, 0);
+  opacity: 0;
+}
+
+.hd__logo {
+  display: inline-flex;
+  text-decoration: none;
+}
+
+/* ---- links: quiet; a thin line draws in under the one you point at */
+.hd__nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.25rem, 2.6vw, 2.25rem);
+}
+
+.hd__link {
+  position: relative;
+  padding: 0.35rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--hd-ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.35s ease;
+}
+
+.hd__link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: var(--hd-accent);
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 0.45s var(--ease);
+}
+
+.hd__link:hover::after,
+.hd__link:focus-visible::after,
+.hd__link[aria-current="page"]::after {
+  transform: scaleX(1);
+  transform-origin: 0 50%;
+}
+
+.hd__link:focus-visible {
+  outline: none;
+}
+
+/* ---- phones: hamburger */
+.hd__burger {
+  display: none;
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.6rem;
+  border: 0;
+  background: none;
+  color: var(--hd-ink);
+  cursor: pointer;
+}
+
+.hd__burger span {
+  position: absolute;
+  left: 0.65rem;
+  right: 0.65rem;
+  height: 1.5px;
+  background: currentColor;
+  transition:
+    transform 0.45s var(--ease),
+    top 0.45s var(--ease);
+}
+
+.hd__burger span:first-child {
+  top: calc(50% - 4px);
+}
+
+.hd__burger span:last-child {
+  top: calc(50% + 3px);
+}
+
+.hd[data-open] .hd__burger span:first-child {
+  top: calc(50% - 0.75px);
+  transform: rotate(45deg);
+}
+
+.hd[data-open] .hd__burger span:last-child {
+  top: calc(50% - 0.75px);
+  transform: rotate(-45deg);
+}
+
+.hd__burger:focus-visible {
+  outline: 2px solid var(--hd-accent);
+  outline-offset: 2px;
+}
+
+/* ---- the full-screen menu */
+.hd__menu {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6.5rem var(--gutter) 2.5rem;
+  background: #0d0d0c;
+  color: #f4f3ef;
+  pointer-events: auto;
+  animation: hd-menu-in 0.45s var(--ease) both;
+}
+
+.hd__menu[hidden] {
+  display: none;
+}
+
+@keyframes hd-menu-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.hd__menu-nav {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.hd__menu-item {
+  display: block;
+  animation: hd-link-in 0.6s var(--ease) both;
+  animation-delay: calc(0.12s + var(--i, 0) * 0.06s);
+}
+
+.hd__menu-link {
+  display: block;
+  width: fit-content;
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-onest), var(--font-sans);
+  font-size: clamp(2.75rem, 13vw, 4.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  animation: hd-link-in 0.6s var(--ease) both;
+  animation-delay: calc(0.12s + var(--i, 0) * 0.06s);
+  transition: color 0.3s ease;
+}
+
+.hd__menu-item .hd__menu-link {
+  animation: none;
+}
+
+.hd__menu-link:hover,
+.hd__menu-link:focus-visible {
+  color: #ff6a1a;
+  outline: none;
+}
+
+@keyframes hd-link-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+}
+
+.hd__menu-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 1.5rem 0 0;
+  border-top: 1px solid rgb(244 243 239 / 0.15);
+  animation: hd-link-in 0.6s var(--ease) 0.4s both;
+}
+
+.hd__menu-social a {
+  font-size: 0.95rem;
+  color: rgb(244 243 239 / 0.72);
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.hd__menu-social a:hover {
+  color: #ff6a1a;
+}
+
+@media (max-width: 45rem) {
+  .hd__nav {
+    display: none;
+  }
+
+  .hd__burger {
+    display: block;
+  }
+
+  .hd__inner {
+    padding-block: 0.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd__inner,
+  .hd__link,
+  .hd__link::after,
+  .hd__burger span {
+    transition: none;
+  }
+
+  .hd__menu,
+  .hd__menu-link,
+  .hd__menu-item,
+  .hd__menu-social {
+    animation: none;
+  }
+}
+
+/* pages without the full-screen hero: room at the top for the fixed header */
+body:not(:has(.scroll-hero)) #main {
+  padding-top: 4.5rem;
+}

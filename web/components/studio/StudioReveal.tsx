@@ -586,6 +586,10 @@ export function StudioReveal() {
         }
       }
 
+      // the header's ink: lime while the lime fills the screen, black otherwise
+      const themeNow = pin.dataset.covered !== undefined && pin.dataset.divided === undefined ? "lime" : "dark";
+      if (section.dataset.theme !== themeNow) section.dataset.theme = themeNow;
+
       // Act 5: the globe
       const gNow = span(u, GLOBE);
       const on = u >= GLOBE[0];
@@ -720,6 +724,7 @@ export function StudioReveal() {
     <section
       ref={sectionRef}
       className="studio"
+      data-theme={pinned ? "dark" : "lime"}
       style={{ "--studio-run": `${RUN_SVH}svh` } as CSSProperties}
       data-pinned={pinned ? "" : undefined}
       aria-labelledby="studio-title"

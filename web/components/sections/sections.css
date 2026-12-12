@@ -1,0 +1,521 @@
+/* Content sections after "Start a project" (ContentSections.tsx), kept compact: light paper,
+   short oversized Onest titles in full orange, tightly spaced (-0.045em), hairline
+   rules. Motion (ScrollFX): content waits hidden only once the script runs (html[data-fx]),
+   so without JavaScript everything simply shows. */
+.sx {
+  --ink: #0d0d0c;
+  --muted: rgb(13 13 12 / 0.62);
+  --rule: rgb(13 13 12 / 0.1);
+  --orange: #ff6a1a;
+  --title: rgb(255 106 26 / 0.4);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.sx-section {
+  padding-block: clamp(3.75rem, 2.5rem + 4.5vw, 7rem);
+  border-top: 1px solid var(--rule);
+}
+
+.sx-section:first-child {
+  border-top: 0; /* runs straight on from the form card's white */
+}
+
+.sx-inner {
+  max-width: 86rem;
+}
+
+/* ---- heads */
+.sx-head {
+  margin-bottom: clamp(1.75rem, 1rem + 2.6vw, 3.5rem);
+}
+
+/* the oversized title */
+.sx-title {
+  max-width: 15ch;
+  font-family: var(--font-onest), var(--font-sans);
+  font-size: clamp(3.1rem, 0.9rem + 7.2vw, 9.25rem);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.045em; /* tight: about -5px at full size, scales with the title */
+  color: var(--orange);
+  text-wrap: balance;
+}
+
+.sx-title--xl {
+  max-width: 14ch;
+  font-size: clamp(3.5rem, 0.8rem + 9.4vw, 12.5rem);
+  line-height: 0.88;
+}
+
+/* each word rises from its own mask */
+.sx-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.sx-word > span {
+  display: inline-block;
+}
+
+html[data-fx] .sx-word > span {
+  transform: translateY(108%);
+  transition: transform 1s var(--ease) calc(var(--i, 0) * 65ms);
+}
+
+html[data-fx] .sx-title.is-in .sx-word > span {
+  transform: none;
+}
+
+/* everything else that reveals: rises and fades in, in turn (--d) */
+html[data-fx] .sx [data-reveal]:not(.sx-title) {
+  opacity: 0;
+  transform: translate3d(0, 32px, 0);
+  transition:
+    opacity 0.8s ease var(--d, 0ms),
+    transform 1s var(--ease) var(--d, 0ms);
+}
+
+html[data-fx] .sx [data-reveal].is-in:not(.sx-title) {
+  opacity: 1;
+  transform: none;
+}
+
+/* ================================================================ Services */
+.sx-services {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.sx-service {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(3rem, 6vw, 6rem) minmax(0, 1fr) auto;
+  gap: clamp(1rem, 3vw, 3rem);
+  align-items: start;
+  padding-block: clamp(1.25rem, 2.2vw, 2rem);
+}
+
+/* the rule above each row draws in from the left */
+.sx-service::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--rule);
+  transform-origin: 0 50%;
+}
+
+html[data-fx] .sx-service::before {
+  transform: scaleX(0);
+  transition: transform 1.2s var(--ease) var(--d, 0ms);
+}
+
+html[data-fx] .sx-service.is-in::before {
+  transform: scaleX(1);
+}
+
+.sx-service__index {
+  padding-top: 0.6em;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  transition: color 0.3s ease;
+}
+
+.sx-service__title {
+  font-family: var(--font-onest), var(--font-sans);
+  font-size: clamp(2rem, 1rem + 2.8vw, 3.75rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -1px;
+  transition:
+    transform 0.6s var(--ease),
+    color 0.3s ease;
+}
+
+.sx-service__summary {
+  margin-top: 0.6rem;
+  max-width: 52ch;
+  font-size: var(--text-lead);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.sx-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  max-width: 22rem;
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0 0;
+}
+
+.sx-tags li {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid rgb(13 13 12 / 0.16);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease;
+}
+
+@media (hover: hover) {
+  .sx-service:hover .sx-service__title {
+    transform: translateX(0.35rem);
+    color: var(--orange);
+  }
+
+  .sx-service:hover .sx-service__index {
+    color: var(--orange);
+  }
+
+  .sx-service:hover .sx-tags li {
+    border-color: var(--ink);
+  }
+}
+
+
+
+/* ================================================================ Products */
+.sx-products {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--rule); /* the 1px gaps draw the grid's rules */
+  border: 1px solid var(--rule);
+}
+
+.sx-product {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.25rem, 2vw, 1.85rem);
+  background: var(--bg);
+  transition: background 0.4s ease;
+}
+
+.sx-product__title {
+  transition: color 0.3s ease;
+  font-family: var(--font-onest), var(--font-sans);
+  font-size: clamp(1.5rem, 1rem + 1.2vw, 2.15rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -1px;
+}
+
+.sx-product__text {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+@media (hover: hover) {
+  .sx-product:hover {
+    background: #fff;
+  }
+
+  .sx-product:hover .sx-product__title {
+    color: var(--orange);
+  }
+}
+
+/* ================================================================ Process */
+.sx-process {
+  position: relative;
+}
+
+.sx-process__track {
+  height: 2px;
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  background: var(--rule);
+}
+
+.sx-process__track span {
+  display: block;
+  height: 100%;
+  background: var(--orange);
+  transform-origin: 0 50%;
+  transform: scaleX(1);
+}
+
+html[data-fx] .sx-process__track span {
+  /* fills while the steps cross the middle of the screen */
+  transform: scaleX(clamp(0, calc((var(--p, 0) - 0.22) * 2.3), 1));
+}
+
+.sx-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3vw, 3rem);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sx-step__num {
+  display: block;
+  font-family: var(--font-onest), var(--font-sans);
+  font-size: clamp(3.25rem, 1.5rem + 4.5vw, 6.5rem);
+  font-weight: 600;
+  line-height: 0.85;
+  letter-spacing: -1px;
+  color: var(--title);
+}
+
+.sx-step__title {
+  margin-top: 0.9rem;
+  font-family: var(--font-onest), var(--font-sans);
+  font-size: clamp(1.4rem, 1rem + 0.9vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+.sx-step__text {
+  margin-top: 0.6rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* ================================================================ FAQ */
+.sx-faq-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(2rem, 5vw, 6rem);
+  align-items: start;
+}
+
+.sx-head--side {
+  position: sticky;
+  top: clamp(2rem, 8vh, 5rem);
+  margin-bottom: 0;
+}
+
+.sx-head--side .sx-title {
+  font-size: clamp(3rem, 1rem + 5vw, 7rem);
+}
+
+.sx-faq {
+  border-bottom: 1px solid var(--rule);
+}
+
+.sx-q {
+  border-top: 1px solid var(--rule);
+  interpolate-size: allow-keywords; /* lets the answer open smoothly where supported */
+}
+
+.sx-q summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  padding-block: clamp(1.1rem, 2vw, 1.6rem);
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-onest), var(--font-sans);
+  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  transition: color 0.3s ease;
+}
+
+.sx-q summary::-webkit-details-marker {
+  display: none;
+}
+
+.sx-q summary:hover {
+  color: var(--orange);
+}
+
+.sx-q summary:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 4px;
+}
+
+/* plus that turns into a cross */
+.sx-q summary i {
+  position: relative;
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.sx-q summary i::before,
+.sx-q summary i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  background: currentColor;
+  transition: transform 0.45s var(--ease);
+}
+
+.sx-q summary i::after {
+  transform: rotate(90deg);
+}
+
+.sx-q[open] summary i::before {
+  transform: rotate(45deg);
+}
+
+.sx-q[open] summary i::after {
+  transform: rotate(135deg);
+}
+
+.sx-q::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 0.5s var(--ease),
+    content-visibility 0.5s allow-discrete;
+}
+
+.sx-q[open]::details-content {
+  block-size: auto;
+}
+
+.sx-q p {
+  max-width: 60ch;
+  padding-bottom: 1.4rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ================================================================ Closing call */
+.sx-cta {
+  padding-bottom: clamp(4.5rem, 3rem + 6vw, 9rem);
+}
+
+.sx-cta__row {
+  margin-top: clamp(1.75rem, 3.5vw, 3rem);
+}
+
+.sx-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 4rem;
+  padding: 0 2rem;
+  border: 0;
+  border-radius: 0; /* sharp edges and corners */
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 1.1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s var(--ease);
+}
+
+.sx-button svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.35s var(--ease);
+}
+
+/* hover: Senevon Studio's electric lime, with dark lettering */
+.sx-button:hover {
+  background: #a8ff05;
+  color: var(--ink);
+}
+
+.sx-button:hover svg {
+  transform: translateX(5px);
+}
+
+.sx-button:active {
+  transform: scale(0.98);
+}
+
+.sx-button:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+/* ================================================================ smaller screens */
+@media (max-width: 64rem) {
+  .sx-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sx-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 3rem;
+  }
+
+  .sx-faq-wrap {
+    grid-template-columns: 1fr;
+  }
+
+  .sx-head--side {
+    position: static;
+  }
+}
+
+@media (max-width: 45rem) {
+  .sx-service {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+  }
+
+  .sx-tags {
+    grid-column: 2;
+    justify-content: flex-start;
+    padding-top: 0;
+  }
+
+  .sx-products {
+    grid-template-columns: 1fr;
+  }
+
+  .sx-steps {
+    grid-template-columns: 1fr;
+    row-gap: 2.5rem;
+  }
+
+  .sx-process__track {
+    display: none;
+  }
+
+  .sx-button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-service__title,
+  .sx-q::details-content,
+  .sx-q summary i::before,
+  .sx-q summary i::after,
+  .sx-button,
+  .sx-button svg,
+  .sx-product__title {
+    transition: none;
+  }
+}

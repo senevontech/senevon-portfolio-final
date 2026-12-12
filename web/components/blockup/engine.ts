@@ -23,13 +23,31 @@ import { watchLayout } from "@/lib/watchLayout";
  *     S bar and follow its glow, lighting the groove walls and the floor as in Cycles
  *   - AgX tone mapping + the "Punchy" look (contrast, saturation) Blender renders with,
  *     then grain, vignette and slight lens fringing
- * Frames are drawn on demand (scroll, pointer parallax), not in a constant loop.
+ * Pointer interaction: under the mouse (or a finger on touch screens) the cubes float apart.
+ * Chunks of the block drift out from its centre, the floor's debris cubes lift off the
+ * ground and spread away from the pointer, all bobbing gently; when the pointer leaves they
+ * settle back. The mixer only writes a transform when its animated value changes, so each
+ * frame's float offset is undone before the mixer runs (unfloat) and re-applied after it.
+ * The debris field is instanced (debris.bin) so every cube can move on its own.
+ * Frames are drawn on demand (scroll, pointer), not in a constant loop.
  */
 
 export const BASE = "/hero/blockup";
 const DRACO = `${BASE}/draco/`;
 const SMOOTH_MS = 140; // playhead easing on top of the page's smooth scroll
 const PARALLAX = 0.45; // metres the camera drifts with the pointer
+// Floating apart under the pointer
+const FLOAT_R = 0.48; // radius of influence, in screen half-heights
+const FLOAT_IN_MS = 160; // cubes rise this quickly...
+const FLOAT_OUT_MS = 900; // ...and settle back this slowly
+const EXPLODE = 0.2; // block chunks drift out from its centre by this share of their distance
+const CHUNK_SPREAD = 0.34; // metres block chunks move away from the pointer, across the screen
+const CHUNK_LIFT = 0.22; // metres block chunks rise
+const BOB = 0.35; // share of the float that breathes up and down while held
+const DEBRIS_LIFT = 0.38; // metres a floor cube rises (plus its own size)
+const DEBRIS_SPREAD = 0.42; // metres floor cubes move away from the pointer
+const TOUCH_HOLD_MS = 900; // touch has no hover: cubes stay afloat this long after the finger lifts
+const TALL_ZOOM = 1.6; // portrait screens: match blockup/scripts/render_poster.py (80 mm)
 
 type SceneMeta = {
   version?: string;
@@ -40,6 +58,8 @@ type SceneMeta = {
   glowMax: number;
   glowObjects: string[];
   lensMm: number;
+  /** Per-frame focal length when the lens is animated (mm); else lensMm throughout. */
+  lensTrack?: number[];
   sensorMm: number;
 };
 
@@ -49,8 +69,8 @@ export type BlockupOptions = {
   /** The tall scroll section; its scroll progress drives the timeline. */
   section: HTMLElement;
   canvas: HTMLCanvasElement;
-  /** Splash-curtain task id (lib/loading). */
-  trackId?: string;
+  /** Splash-curtain task id (lib/loading); null to not hold the curtain for the scene. */
+  trackId?: string | null;
   onStatus?: (status: BlockupStatus) => void;
   /** Download progress, 0..100. */
   onLoad?: (pct: number) => void;
@@ -60,7 +80,8 @@ export type BlockupOptions = {
 
 /** Starts the scene in the canvas; returns a function that tears it down. */
 export function startBlockup(opts: BlockupOptions): () => void {
-  const report = trackLoad(opts.trackId ?? "blockup-3d", 3);
+  // null: don't hold the splash curtain for the scene (its matching still shows meanwhile)
+  const report = opts.trackId === null ? () => {} : trackLoad(opts.trackId ?? "blockup-3d", 3);
   const { section, canvas } = opts;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let disposed = false;
@@ -78,6 +99,7 @@ export function startBlockup(opts: BlockupOptions): () => void {
     const { ShaderPass } = await import("three/addons/postprocessing/ShaderPass.js");
     const { GTAOPass } = await import("three/addons/postprocessing/GTAOPass.js");
     const { BokehPass } = await import("three/addons/postprocessing/BokehPass.js");
+    const { RoundedBoxGeometry } = await import("three/addons/geometries/RoundedBoxGeometry.js");
     if (disposed) return;
     // phones and small GPUs skip the costly passes (AO, depth of field, glass)
     const hq = !window.matchMedia("(pointer: coarse)").matches && (navigator.hardwareConcurrency ?? 4) >= 4;
@@ -155,6 +177,7 @@ export function startBlockup(opts: BlockupOptions): () => void {
     let meta: SceneMeta;
     let ver = "0"; // export version: same file names on every export, so URLs carry it
     let timeline: ArrayBuffer;
+    let debrisBuf: ArrayBuffer;
     let gltf: Awaited<ReturnType<typeof gltfLoader.loadAsync>>;
     let env: InstanceType<typeof THREE.DataTexture>;
     const T: Record<string, InstanceType<typeof THREE.Texture>> = {};
@@ -178,14 +201,16 @@ export function startBlockup(opts: BlockupOptions): () => void {
         r.ok ? r.json() : Promise.reject(r.status)
       );
       ver = m.version ?? "0";
-      const [tl, g, e] = await Promise.all([
+      const [tl, db, g, e] = await Promise.all([
         fetch(`${BASE}/timeline.bin?v=${ver}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))),
+        fetch(`${BASE}/debris.bin?v=${ver}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))),
         gltfLoader.loadAsync(`${BASE}/blockup.glb?v=${ver}`).then((x) => (bump(), x)),
         new HDRLoader(manager).loadAsync(`${BASE}/env.hdr?v=${ver}`).then((x) => (bump(), x)),
         ...texList.map(([k, f, s, r]) => tex(f, s, r).then((t) => (T[k] = t)))
       ]);
       meta = m;
       timeline = tl;
+      debrisBuf = db;
       gltf = g;
       env = e;
       bump();
@@ -316,7 +341,11 @@ export function startBlockup(opts: BlockupOptions): () => void {
           `#include <project_vertex>
           vObjPos = transformed;
           vObjNrm = objectNormal;
-          vObjView = transformed - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;`
+          #ifdef USE_INSTANCING
+            vObjView = transformed - (inverse(modelMatrix * instanceMatrix) * vec4(cameraPosition, 1.0)).xyz;
+          #else
+            vObjView = transformed - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+          #endif`
         );
       shader.fragmentShader = shader.fragmentShader
         .replace(
@@ -379,6 +408,104 @@ export function startBlockup(opts: BlockupOptions): () => void {
       byName.set(node.name, g);
     });
     scene.add(root);
+
+    // ---------------------------------------------------------------- debris field (instanced)
+    // Same look as the chunks, with the maps scaled down to the small cubes
+    const small = (t: InstanceType<typeof THREE.Texture>, repeat: number) => {
+      const c = t.clone();
+      c.repeat.set(repeat, repeat);
+      ownedTex.push(c);
+      return c;
+    };
+    const ownedTex: InstanceType<typeof THREE.Texture>[] = [];
+    const debrisMats = [
+      Object.assign(base.Rock_Basalt_A.clone(), {
+        map: small(T.rockA_map, 0.35),
+        normalMap: small(T.rockA_nor, 0.35),
+        roughnessMap: small(T.rockA_rough, 0.35),
+        aoMap: small(T.rockA_ao, 0.35),
+        emissiveMap: small(T.cracks, 0.3)
+      }),
+      Object.assign(base.Rock_Basalt_B.clone(), {
+        map: small(T.rockB_map, 0.3),
+        normalMap: small(T.rockB_nor, 0.3),
+        roughnessMap: small(T.rockB_rough, 0.3),
+        aoMap: small(T.rockB_ao, 0.3),
+        emissiveMap: small(T.cracks, 0.3)
+      }),
+      base.Crystal_Emissive.clone()
+    ];
+    debrisMats[2].onBeforeCompile = crystalShader(0.37);
+    debrisMats[2].customProgramCacheKey = () => "blockup-crystal";
+    owned.push(...debrisMats);
+    byName.set("DebrisField", {
+      mats: debrisMats,
+      gains: [GAIN.Rock_Basalt_A, GAIN.Rock_Basalt_B, GAIN.Crystal_Emissive]
+    });
+    const cubeGeo = new RoundedBoxGeometry(1, 1, 1, hq ? 2 : 1, 0.06);
+    const D = new Float32Array(debrisBuf);
+    const debrisCount = D.length / 17;
+    // split by material; each cube remembers its mesh, slot, rest matrix and centre
+    const perMat = [0, 0, 0];
+    for (let i = 0; i < debrisCount; i++) perMat[D[i * 17 + 16]]++;
+    const debrisMeshes = debrisMats.map((m, k) => {
+      const im = new THREE.InstancedMesh(cubeGeo, m, perMat[k]);
+      im.castShadow = true;
+      im.receiveShadow = true;
+      im.frustumCulled = false; // floating cubes leave the rest bounds
+      scene.add(im);
+      return im;
+    });
+    const debrisRest: InstanceType<typeof THREE.Matrix4>[] = [];
+    const debrisSlot = new Uint16Array(debrisCount);
+    const debrisMesh = new Uint8Array(debrisCount);
+    const debrisSize = new Float32Array(debrisCount);
+    const fill2 = [0, 0, 0];
+    for (let i = 0; i < debrisCount; i++) {
+      const k = D[i * 17 + 16];
+      const m = new THREE.Matrix4().fromArray(D, i * 17);
+      debrisRest.push(m);
+      debrisMesh[i] = k;
+      debrisSlot[i] = fill2[k]++;
+      debrisSize[i] = new THREE.Vector3().setFromMatrixScale(m).y;
+      debrisMeshes[k].setMatrixAt(debrisSlot[i], m);
+    }
+    debrisMeshes.forEach((im) => (im.instanceMatrix.needsUpdate = true));
+    const debrisInfl = new Float32Array(debrisCount);
+
+    // block chunks and bots: animated nodes that also float apart
+    type Floater = {
+      obj: InstanceType<typeof THREE.Object3D>;
+      infl: number;
+      phase: number;
+      chunk: boolean;
+      // the animated pose under the float offset, restored before the mixer runs
+      pos: InstanceType<typeof THREE.Vector3>;
+      quat: InstanceType<typeof THREE.Quaternion>;
+      moved: boolean;
+    };
+    const floaters: Floater[] = [];
+    root.traverse((o) => {
+      if (o.name.startsWith("Chunk_") || o.name.startsWith("Bot_"))
+        floaters.push({
+          obj: o,
+          infl: 0,
+          phase: hash(o.name) * 6.283,
+          chunk: o.name.startsWith("Chunk_"),
+          pos: new THREE.Vector3(),
+          quat: new THREE.Quaternion(),
+          moved: false
+        });
+    });
+    /** Put floated objects back on their animated pose (before the mixer runs). */
+    const unfloat = () => {
+      for (const f of floaters) {
+        if (!f.moved) continue;
+        f.obj.position.copy(f.pos);
+        f.obj.quaternion.copy(f.quat);
+        f.moved = false;
+      }
+    };
     const core = root.getObjectByName("Core");
     if (core) core.traverse((o) => ((o as InstanceType<typeof THREE.Mesh>).castShadow = false));
 
@@ -411,7 +538,9 @@ export function startBlockup(opts: BlockupOptions): () => void {
     }
 
     const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
-    const hfov = 2 * Math.atan(meta.sensorMm / 2 / meta.lensMm);
+    let lensMm = meta.lensTrack?.[0] ?? meta.lensMm; // focal length at the current frame
+    let viewW = 1; // canvas size the projection was last set for
+    let viewH = 1;
 
     // ---------------------------------------------------------------- post
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: hq && !off.has("msaa") ? 4 : 0 });
@@ -492,6 +621,14 @@ export function startBlockup(opts: BlockupOptions): () => void {
       camPos.copy(tmpA);
       tmpA.fromArray(cam, a * 6 + 3).lerp(tmpB.fromArray(cam, b * 6 + 3), k);
       camTgt.copy(tmpA);
+      if (meta.lensTrack) {
+        const lt = meta.lensTrack;
+        const mm = lt[Math.min(a, lt.length - 1)] * (1 - k) + lt[Math.min(b, lt.length - 1)] * k;
+        if (Math.abs(mm - lensMm) > 1e-3) {
+          lensMm = mm;
+          project();
+        }
+      }
       // glow
       let blockGlow = 0;
       const n = glowTargets.length;
@@ -520,12 +657,23 @@ export function startBlockup(opts: BlockupOptions): () => void {
         // the real lens: circle of confusion of a 50 mm f/2 focused on the block, in the
         // pass's units (blur grows linearly with distance from the focus plane)
         const S = camera.position.distanceTo(camTgt);
-        const f = meta.lensMm / 1000;
+        const f = lensMm / 1000;
         const coc = (f * f) / (meta.fstop * (S - f)) / (meta.sensorMm / 1000);
         const u = bokeh.uniforms as Record<string, { value: number }>;
         u.focus.value = S;
         u.aperture.value = (1.6 * coc) / (0.4 * S);
       }
+    };
+
+    /** Projection from the film's lens: keep its horizontal framing; tall screens zoom in
+     *  (TALL_ZOOM: 1.6x the focal length) so the block isn't lost in the middle, and see more
+     *  above and below. */
+    const project = () => {
+      camera.aspect = viewW / viewH;
+      const hfov = 2 * Math.atan(meta.sensorMm / 2 / lensMm);
+      const zoom = camera.aspect < 1 ? TALL_ZOOM : 1;
+      camera.fov = Math.min(70, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / zoom / camera.aspect)));
+      camera.updateProjectionMatrix();
     };
 
     const resize = () => {
@@ -536,17 +684,121 @@ export function startBlockup(opts: BlockupOptions): () => void {
       composer.setSize(w, h);
       const pr = renderer.getPixelRatio();
       grade.uniforms.uRes.value.set(w * pr, h * pr);
-      camera.aspect = w / h;
-      // keep the film's horizontal framing; tall screens see more above and below
-      camera.fov = Math.min(70, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / camera.aspect)));
-      camera.updateProjectionMatrix();
+      viewW = w;
+      viewH = h;
+      project();
       sectionTop = section.getBoundingClientRect().top + window.scrollY;
       run = Math.max(1, section.offsetHeight - window.innerHeight);
     };
 
-    const render = () => {
+    // ---------------------------------------------------------------- floating apart
+    const ptr = { x: 0, y: 0, active: false }; // pointer in normalised device coordinates
+    let releaseTimer = 0;
+    let floating = false; // anything currently off its rest pose
+    const ndc = new THREE.Vector3();
+    const camRight = new THREE.Vector3();
+    const camUp = new THREE.Vector3();
+    const offset = new THREE.Vector3();
+    const wob = new THREE.Euler();
+    const wobQ = new THREE.Quaternion();
+    const wobM = new THREE.Matrix4();
+    const mtx = new THREE.Matrix4();
+    const BLOCK_CENTRE = new THREE.Vector3(0, 1.6, 0);
+    const smoothstep = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    /** Influence target for a point: 1 under the pointer, 0 beyond FLOAT_R. Also leaves the
+     *  screen-space direction from the pointer in (sx, sy). */
+    let sx = 0;
+    let sy = 0;
+    const aim = (p: InstanceType<typeof THREE.Vector3>) => {
+      ndc.copy(p).project(camera);
+      if (!ptr.active || ndc.z > 1) return 0;
+      const dx = (ndc.x - ptr.x) * camera.aspect;
+      const dy = ndc.y - ptr.y;
+      const d = Math.hypot(dx, dy) || 1e-4;
+      sx = dx / d;
+      sy = dy / d;
+      return smoothstep(FLOAT_R, FLOAT_R * 0.2, d);
+    };
+    const ease = (cur: number, to: number, dt: number) => {
+      const next = cur + (to - cur) * (1 - Math.exp(-dt / (to > cur ? FLOAT_IN_MS : FLOAT_OUT_MS)));
+      return next < 0.002 && to === 0 ? 0 : next;
+    };
+    const floatStep = (dt: number) => {
+      if (reduced || (!ptr.active && !floating)) return; // nothing afloat: no per-cube work
+      const t = performance.now() / 1000;
+      camera.updateMatrixWorld();
+      camRight.setFromMatrixColumn(camera.matrixWorld, 0);
+      camUp.setFromMatrixColumn(camera.matrixWorld, 1);
+      let any = false;
+      let maxChunk = 0;
+      // chunks and bots: pose comes from the animation each frame, the float goes on top
+      for (const f of floaters) {
+        const o = f.obj;
+        f.infl = ease(f.infl, aim(o.position), dt);
+        if (!f.infl) continue;
+        any = true;
+        f.pos.copy(o.position);
+        f.quat.copy(o.quaternion);
+        f.moved = true;
+        const k = f.infl;
+        const bob = Math.sin(t * 1.7 + f.phase);
+        if (f.chunk) {
+          // drift out from the block's centre (gaps open between neighbours) and a little up
+          offset.subVectors(o.position, BLOCK_CENTRE).multiplyScalar(EXPLODE * k * (1 + 0.2 * bob));
+          offset.y += CHUNK_LIFT * k * (1 + BOB * bob);
+          maxChunk = Math.max(maxChunk, k);
+          // and away from the pointer across the screen, so the gaps open where you look
+          offset.addScaledVector(camRight, sx * CHUNK_SPREAD * k).addScaledVector(camUp, sy * CHUNK_SPREAD * k);
+        } else {
+          offset.set(0, 0.45 * k * (1 + BOB * bob), 0).addScaledVector(camRight, sx * 0.35 * k).addScaledVector(camUp, sy * 0.35 * k);
+        }
+        o.position.add(offset);
+        wob.set(0.32 * k * Math.sin(t * 1.1 + f.phase), 0.42 * k * Math.sin(t * 0.7 + f.phase * 1.3), 0.32 * k * Math.cos(t * 0.9 + f.phase));
+        o.quaternion.multiply(wobQ.setFromEuler(wob));
+      }
+      // debris: rest matrices, lifted off the floor and pushed away from the pointer
+      const dirty = [false, false, false];
+      for (let i = 0; i < debrisCount; i++) {
+        const rest = debrisRest[i];
+        const prev = debrisInfl[i];
+        offset.setFromMatrixPosition(rest);
+        const k = ease(prev, aim(offset), dt);
+        debrisInfl[i] = k;
+        if (!k && !prev) continue;
+        const mesh = debrisMesh[i];
+        dirty[mesh] = true;
+        if (!k) {
+          debrisMeshes[mesh].setMatrixAt(debrisSlot[i], rest);
+          continue;
+        }
+        any = true;
+        const ph = (i * 2.399) % 6.283;
+        const bob = Math.sin(t * 1.9 + ph);
+        wob.set(0.9 * k * Math.sin(t * 1.3 + ph), 1.1 * k * Math.sin(t * 0.8 + ph), 0.9 * k * Math.cos(t * 1.1 + ph));
+        wobM.makeRotationFromQuaternion(wobQ.setFromEuler(wob));
+        mtx.copy(rest).multiply(wobM);
+        // each cube floats to its own height, so the cloud has depth instead of a flat lid
+        const lift = (DEBRIS_LIFT * (0.6 + 0.8 * ((i * 0.618) % 1)) + debrisSize[i] * 2.5) * k * (1 + BOB * bob);
+        mtx.elements[12] += (camRight.x * sx + camUp.x * sy) * DEBRIS_SPREAD * k;
+        mtx.elements[13] += lift;
+        mtx.elements[14] += (camRight.z * sx + camUp.z * sy) * DEBRIS_SPREAD * k;
+        debrisMeshes[mesh].setMatrixAt(debrisSlot[i], mtx);
+      }
+      dirty.forEach((d, m) => d && (debrisMeshes[m].instanceMatrix.needsUpdate = true));
+      // the ember core is a plain box: hide it while chunks float, so the gaps show the real
+      // interior chunks instead of a flat glowing wall
+      if (core && maxChunk > 0.04) core.visible = false;
+      floating = any;
+    };
+
+    const render = (dt = 16) => {
+      unfloat();
       apply(shown);
       place();
+      floatStep(dt);
       grade.uniforms.uTime.value = (performance.now() / 1000) % 100;
       composer.render();
       const pct = Math.round(shown * 100);
@@ -563,14 +815,38 @@ export function startBlockup(opts: BlockupOptions): () => void {
       cy += (py - cy) * e * 0.6;
       if (Math.abs(px - cx) < 0.001) cx = px;
       if (Math.abs(py - cy) < 0.001) cy = py;
-      render();
-      raf = shown === target && cx === px && cy === py ? 0 : requestAnimationFrame(tick);
+      render(dt);
+      // keep going while the pointer holds cubes afloat (they bob) or they are settling back
+      raf = shown === target && cx === px && cy === py && !ptr.active && !floating ? 0 : requestAnimationFrame(tick);
     };
     const wake = () => {
       if (!raf) {
         last = performance.now();
         raf = requestAnimationFrame(tick);
       }
+    };
+
+    // mouse hover, or a finger on touch screens (held, or dragged while scrolling)
+    const onPointerFloat = (e: PointerEvent) => {
+      if (reduced) return;
+      const r = canvas.getBoundingClientRect();
+      ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      ptr.y = -(((e.clientY - r.top) / r.height) * 2 - 1);
+      ptr.active = true;
+      clearTimeout(releaseTimer);
+      wake();
+    };
+    const release = () => {
+      ptr.active = false;
+      wake(); // settle back
+    };
+    const onPointerLeave = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") release();
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") return;
+      clearTimeout(releaseTimer);
+      releaseTimer = window.setTimeout(release, TOUCH_HOLD_MS);
     };
 
     const readScroll = () => {
@@ -610,6 +886,11 @@ export function startBlockup(opts: BlockupOptions): () => void {
     report(1);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onPointer, { passive: true });
+    section.addEventListener("pointermove", onPointerFloat, { passive: true });
+    section.addEventListener("pointerdown", onPointerFloat, { passive: true });
+    section.addEventListener("pointerleave", onPointerLeave, { passive: true });
+    section.addEventListener("pointerup", onPointerUp, { passive: true });
+    section.addEventListener("pointercancel", onPointerUp, { passive: true });
     const unwatch = watchLayout([canvas], () => {
       resize();
       readScroll();
@@ -631,6 +912,15 @@ export function startBlockup(opts: BlockupOptions): () => void {
       Object.values(base).forEach((m) => m.dispose());
       Object.values(T).forEach((t) => t.dispose());
       floor.geometry.dispose();
+      cubeGeo.dispose();
+      debrisMeshes.forEach((im) => im.dispose());
+      ownedTex.forEach((t) => t.dispose());
+      section.removeEventListener("pointermove", onPointerFloat);
+      section.removeEventListener("pointerdown", onPointerFloat);
+      section.removeEventListener("pointerleave", onPointerLeave);
+      section.removeEventListener("pointerup", onPointerUp);
+      section.removeEventListener("pointercancel", onPointerUp);
+      clearTimeout(releaseTimer);
       (floor.material as InstanceType<typeof THREE.Material>).dispose();
       envRT.dispose();
       draco.dispose();

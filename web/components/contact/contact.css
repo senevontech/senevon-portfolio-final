@@ -1,0 +1,662 @@
+/* Contact: the service-request card over the numbers section (see NumbersSection.tsx for
+   the sequence, ServiceRequestForm.tsx for the form). The card is the brand orange (the
+   splash curtain's): at the end it fills the screen, turning to the page's white as it goes,
+   the background of the section after it.
+   Everything on it is near-black ink. */
+
+/* ---- the stage pieces (pinned) */
+.contact__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgb(0 0 0 / 0.38);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.contact__card {
+  --cw: min(72rem, calc(100vw - 2 * var(--gutter)));
+  --ch: min(47rem, calc(100svh - 6rem));
+
+  position: absolute;
+  z-index: 5;
+  left: calc(50% - var(--cw) / 2);
+  top: calc(50% - var(--ch) / 2);
+  width: var(--cw);
+  height: var(--ch);
+  visibility: hidden;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.contact__bg {
+  position: absolute;
+  inset: 0;
+  background: #ff6a1a;
+  transform-origin: 50% 50%;
+}
+
+/* the page's white, faded in over the orange as the card grows to cover the screen */
+.contact__paper {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  opacity: 0;
+  will-change: opacity;
+}
+
+.contact__content {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: auto;
+  padding: clamp(1.5rem, 3.6vw, 3rem) clamp(1.5rem, 4vw, 3.5rem);
+  color: #0d0d0c;
+  opacity: 0;
+}
+
+@media (max-width: 45rem) {
+  .contact__card {
+    --cw: calc(100vw - 1.25rem);
+    --ch: calc(100svh - 1.25rem);
+  }
+}
+
+/* not pinned (reduced motion, short screens): the card sits in the page under the figures */
+.numbers:not([data-pinned]) .contact__backdrop {
+  display: none;
+}
+
+.numbers:not([data-pinned]) .contact__card {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: auto;
+  height: auto;
+  margin: var(--section-space) var(--gutter) 0;
+  visibility: visible;
+}
+
+.numbers:not([data-pinned]) .contact__content {
+  position: relative;
+  opacity: 1;
+  overflow: visible;
+}
+
+/* ================================================================ the form */
+.req {
+  display: grid;
+  grid-template-columns: minmax(0, 5.2fr) minmax(0, 6.8fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  min-height: 100%;
+  font-family: var(--font-sans);
+}
+
+.req__intro {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size; /* the title is sized from this column's width */
+}
+
+.req__eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #0d0d0c;
+}
+
+.req__title {
+  margin-top: clamp(0.9rem, 2svh, 1.4rem);
+  font-family: var(--font-onest), var(--font-sans);
+  font-size: clamp(3rem, 19.5cqw, 7.5rem); /* as big as the column allows */
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+}
+
+.req__lede {
+  margin-top: clamp(1rem, 2.4svh, 1.5rem);
+  max-width: 34ch;
+  font-size: var(--text-lead);
+  line-height: 1.45;
+  color: rgb(13 13 12 / 0.74);
+}
+
+/* line art in the space under the intro: a pen tool drawing a curve, a cursor, a frame.
+   It draws itself in when the form appears. */
+.req__art {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: clamp(1.25rem, 3svh, 2rem) 0 0;
+}
+
+/* fills exactly the space left in the column (it never makes the card taller) */
+.req__art svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: #0d0d0c;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.req__art .draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.4s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.req__art .pop {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transform: scale(0.4);
+  transition:
+    opacity 0.4s ease,
+    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.req__art .cursor {
+  opacity: 0;
+  transform: translate(36px, 28px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.req__art text {
+  fill: #0d0d0c;
+  stroke: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.numbers:not([data-pinned]) .req__art .draw,
+.contact__content[data-in] .req__art .draw {
+  stroke-dashoffset: 0;
+}
+
+.numbers:not([data-pinned]) .req__art .pop,
+.contact__content[data-in] .req__art .pop {
+  opacity: 1;
+  transform: none;
+}
+
+.numbers:not([data-pinned]) .req__art .cursor,
+.contact__content[data-in] .req__art .cursor {
+  opacity: 1;
+  transform: none;
+}
+
+.contact__content[data-in] .req__art .d2 { transition-delay: 0.35s; }
+.contact__content[data-in] .req__art .d3 { transition-delay: 0.7s; }
+.contact__content[data-in] .req__art .d4 { transition-delay: 1s; }
+.contact__content[data-in] .req__art .d5 { transition-delay: 1.25s; }
+
+.req__alt {
+  margin-top: auto;
+  padding-top: 2rem;
+  font-size: var(--text-sm);
+  color: rgb(13 13 12 / 0.66);
+}
+
+.req__alt a,
+.req__legal a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+  transition: color 0.2s ease;
+}
+
+.req__alt a:hover,
+.req__legal a:hover {
+  color: #fbfbf9;
+}
+
+/* ---- the form column */
+.req__form {
+  display: grid;
+  gap: clamp(0.95rem, 2svh, 1.35rem);
+  align-content: start;
+  min-width: 0;
+}
+
+.req__group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.req__legend,
+.req__label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0;
+  margin-bottom: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(13 13 12 / 0.66);
+}
+
+.req__opt {
+  text-transform: none;
+  letter-spacing: 0;
+  color: rgb(13 13 12 / 0.5);
+}
+
+.req__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.req__chip {
+  position: relative;
+  cursor: pointer;
+}
+
+.req__chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.req__chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.6rem;
+  padding: 0 1.05rem;
+  border: 1px solid rgb(13 13 12 / 0.3);
+  border-radius: 999px;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: #0d0d0c;
+  background: transparent;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.req__chip--small span {
+  min-height: 2.3rem;
+  padding: 0 0.9rem;
+  font-size: 0.875rem;
+}
+
+.req__chip:hover span {
+  border-color: rgb(13 13 12 / 0.55);
+}
+
+.req__chip input:checked + span {
+  background: #0d0d0c;
+  border-color: #0d0d0c;
+  color: #ff6a1a;
+  transform: translateY(-1px);
+}
+
+.req__chip input:focus-visible + span {
+  outline: 2px solid #0d0d0c;
+  outline-offset: 2px;
+}
+
+.req__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 2.4vw, 2rem);
+}
+
+/* inputs: a quiet underline; an orange line grows from the left on focus */
+.req__field {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.req__count {
+  text-transform: none;
+  letter-spacing: 0;
+  color: rgb(13 13 12 / 0.5);
+}
+
+.req__field input,
+.req__field textarea {
+  display: block;
+  width: 100%;
+  padding: 0.35rem 0 0.6rem;
+  border: 0;
+  border-bottom: 1px solid rgb(13 13 12 / 0.32);
+  border-radius: 0;
+  background: transparent;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  color: #0d0d0c;
+  outline: none;
+  resize: none;
+}
+
+.req__field textarea::placeholder {
+  color: rgb(13 13 12 / 0.45);
+}
+
+.req__field i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: #0d0d0c;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+.req__field:focus-within i {
+  transform: scaleX(1);
+}
+
+.req__field:focus-within .req__label {
+  color: #0d0d0c;
+}
+
+.req__error {
+  padding: 0.75rem 1rem;
+  border-left: 2px solid #0d0d0c;
+  background: rgb(13 13 12 / 0.1);
+  font-size: var(--text-sm);
+  color: #0d0d0c;
+}
+
+.req__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: 0.25rem;
+}
+
+.req__submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0 1.6rem;
+  border: 0;
+  border-radius: 0; /* sharp edges and corners, like the page's call to action */
+  background: #0d0d0c;
+  color: #fbfbf9;
+  font-size: 1.05rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.req__submit svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* hover: Senevon Studio's electric lime, with dark lettering */
+.req__submit:hover {
+  background: #a8ff05;
+  color: #0d0d0c;
+}
+
+.req__submit:hover svg {
+  transform: translateX(4px);
+}
+
+.req__submit:active {
+  transform: scale(0.98);
+}
+
+.req__submit:focus-visible {
+  outline: 2px solid #0d0d0c;
+  outline-offset: 3px;
+}
+
+.req__submit:disabled {
+  cursor: progress;
+  background: #3a3a37;
+}
+
+.req__submit:disabled svg {
+  animation: req-nudge 0.9s ease-in-out infinite;
+}
+
+@keyframes req-nudge {
+  50% {
+    transform: translateX(5px);
+  }
+}
+
+.req__legal {
+  font-size: 0.8125rem;
+  color: rgb(13 13 12 / 0.6);
+}
+
+/* ---- sent */
+.req__done {
+  align-self: center;
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.req__check {
+  width: 3.5rem;
+  height: 3.5rem;
+  fill: none;
+  stroke: #0d0d0c;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.req__check circle {
+  stroke-dasharray: 151;
+  stroke-dashoffset: 151;
+  animation: req-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.req__check path {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: req-draw 0.45s 0.55s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes req-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.req__done-title {
+  font-family: var(--font-onest), var(--font-sans);
+  font-size: clamp(2.2rem, 1rem + 3vw, 3.75rem);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  animation: req-rise 0.6s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.req__done-text {
+  max-width: 36ch;
+  color: rgb(13 13 12 / 0.74);
+  animation: req-rise 0.6s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes req-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* ---- entrance: the pieces rise in one after another once the card has landed */
+.numbers[data-pinned] .req__intro > *,
+.numbers[data-pinned] .req__form > *,
+.numbers[data-pinned] .req__done {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.numbers[data-pinned] .contact__content[data-in] .req__intro > *,
+.numbers[data-pinned] .contact__content[data-in] .req__form > *,
+.numbers[data-pinned] .contact__content[data-in] .req__done {
+  opacity: 1;
+  transform: none;
+}
+
+.contact__content[data-in] .req__intro > :nth-child(2) { transition-delay: 0.06s; }
+.contact__content[data-in] .req__intro > :nth-child(3) { transition-delay: 0.12s; }
+.contact__content[data-in] .req__intro > :nth-child(4) { transition-delay: 0.18s; }
+.contact__content[data-in] .req__form > :nth-child(1) { transition-delay: 0.1s; }
+.contact__content[data-in] .req__form > :nth-child(2) { transition-delay: 0.16s; }
+.contact__content[data-in] .req__form > :nth-child(3) { transition-delay: 0.22s; }
+.contact__content[data-in] .req__form > :nth-child(4) { transition-delay: 0.28s; }
+.contact__content[data-in] .req__form > :nth-child(5) { transition-delay: 0.34s; }
+.contact__content[data-in] .req__form > :nth-child(n + 6) { transition-delay: 0.4s; }
+
+@media (max-width: 52rem) {
+  .req {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .req__alt {
+    margin-top: 1rem;
+    padding-top: 0;
+  }
+
+  .req__art {
+    display: none;
+  }
+}
+
+/* phones: compact, so the whole form fits the card */
+@media (max-width: 45rem) {
+  .contact__content {
+    padding: 1.15rem 1.15rem 1rem;
+  }
+
+  .req {
+    gap: 1.1rem;
+  }
+
+  .req__title {
+    margin-top: 0.6rem;
+    font-size: clamp(2.2rem, 11.6cqw, 3.1rem);
+  }
+
+  .req__lede {
+    margin-top: 0.6rem;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+
+  .req__alt,
+  .req__art {
+    display: none;
+  }
+
+  .req__form {
+    gap: 0.85rem;
+  }
+
+  .req__legend,
+  .req__label {
+    margin-bottom: 0.4rem;
+    font-size: 0.625rem;
+  }
+
+  .req__chips {
+    gap: 0.35rem;
+  }
+
+  .req__chip span,
+  .req__chip--small span {
+    min-height: 2.15rem;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .req__row {
+    gap: 0.9rem;
+  }
+
+  .req__field input,
+  .req__field textarea {
+    padding: 0.2rem 0 0.45rem;
+    font-size: 1rem; /* 16px: phones don't zoom into the field */
+  }
+
+  .req__field textarea {
+    height: 3.6rem;
+  }
+
+  .req__submit {
+    min-height: 3rem;
+    padding: 0 1.25rem;
+    font-size: 0.95rem;
+  }
+
+  .req__legal {
+    font-size: 0.6875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .req__chip span,
+  .req__field i,
+  .req__submit,
+  .req__submit svg {
+    transition: none;
+  }
+
+  .req__art .draw,
+  .req__art .pop,
+  .req__art .cursor {
+    transition: none;
+  }
+
+  .req__check circle,
+  .req__check path,
+  .req__done-title,
+  .req__done-text {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

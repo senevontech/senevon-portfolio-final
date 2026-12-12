@@ -115,6 +115,33 @@ export const games: Game[] = [
 ];
 
 // Closing line of the "What we build" section (fades in after the cards)
+// Senevon Studio design showcase: our best web, UI and product design. Free Mixkit stock clips
+// (mixkit.co licence: free for commercial use, no attribution), stand-ins until the studio's
+// own case-study captures replace them. Three rows: web, UI, product.
+export const showcase = {
+  eyebrow: "Senevon Studio / Design",
+  title: "Design that earns a second look.",
+  description:
+    "Our best web, UI and product design: interfaces people come back to, made with the same care we put into our games."
+};
+
+export type Design = { title: string; area: string; line: string; clip: number };
+
+export const designs: Design[] = [
+  { title: "Websites", area: "Web design", line: "Marketing sites that load fast and read clearly.", clip: 13229 },
+  { title: "E-commerce", area: "Web design", line: "Storefronts that make browsing feel easy.", clip: 6070 },
+  { title: "Prototypes", area: "Web design", line: "Clickable flows before any production code.", clip: 13232 },
+  { title: "Responsive", area: "Web design", line: "Layouts that hold from phone to wide screen.", clip: 28737 },
+  { title: "Interfaces", area: "UI design", line: "Product UI drawn pixel by pixel.", clip: 799 },
+  { title: "Visual design", area: "UI design", line: "Illustration and colour with a point of view.", clip: 921 },
+  { title: "Typography", area: "UI design", line: "Type and colour systems that carry a brand.", clip: 50598 },
+  { title: "Concepts", area: "UI design", line: "Ideas sketched fast, refined with care.", clip: 785 },
+  { title: "Mobile apps", area: "Product design", line: "Apps that feel native in the hand.", clip: 5727 },
+  { title: "Product", area: "Product design", line: "Workshops that turn problems into products.", clip: 13325 },
+  { title: "3D & motion", area: "Product design", line: "Models, renders and motion for products.", clip: 29997 },
+  { title: "Design systems", area: "Product design", line: "Components and rules teams build on.", clip: 33330 }
+];
+
 export const reelStatement = "We make software that connects to customers.";
 
 export const builds: Build[] = [

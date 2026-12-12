@@ -30,7 +30,7 @@
   }
 }
 
-/* SENEVON wordmark, centred; fades in letter by letter once loading completes */
+/* SENEVON wordmark, centred; fades in as one piece while the page loads */
 .splash__word {
   position: absolute;
   inset: 0;
@@ -44,33 +44,21 @@
   letter-spacing: -0.045em;
   white-space: nowrap;
   pointer-events: none;
+  animation: splash-word-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
 }
 
-.splash__letter {
-  display: inline-block;
-  opacity: 0;
-  transform: translate3d(0, 0.28em, 0);
-  filter: blur(0.06em);
-  /* timing mirrored in Splash.tsx (WORD_IN_MS) */
-  transition:
-    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: calc(0.15s + var(--i) * 70ms);
+@keyframes splash-word-in {
+  from {
+    opacity: 0;
+  }
 }
 
-.splash:is([data-phase="brand"], [data-phase="leaving"]) .splash__letter {
-  opacity: 1;
-  transform: none;
-  filter: none;
-}
-
-/* The count fades away as the wordmark arrives */
+/* The count fades away as the curtain lifts */
 .splash__corner {
   transition: opacity 0.45s ease;
 }
 
-.splash:is([data-phase="brand"], [data-phase="leaving"]) .splash__corner {
+.splash[data-phase="leaving"] .splash__corner {
   opacity: 0;
 }
 
@@ -109,8 +97,7 @@ html[data-splash] body {
     opacity: 0;
   }
 
-  .splash__letter {
-    transform: none;
-    filter: none;
+  .splash__word {
+    animation: none;
   }
 }

@@ -5,10 +5,10 @@ import { loadProgress, onLoadProgress, trackLoad } from "@/lib/loading";
 import "./splash.css";
 
 /*
- * Splash curtain: solid orange over the page while it loads, with an oversized percentage
- * in the bottom-right corner that grows more opaque as it counts up. At 100% the count
- * fades out, the SENEVON wordmark fades in letter by letter, holds for 1.5 s, and the
- * curtain slides up and is removed.
+ * Splash curtain: solid orange over the page while it loads, the SENEVON wordmark fading in
+ * (as one piece) in the middle, and an oversized percentage in the bottom-right corner that
+ * grows more opaque as it counts up. The moment loading completes, the curtain slides up and
+ * is removed: no hold.
  *
  * The number follows real progress (document + images, fonts, and whatever the page
  * registers, e.g. the hero's first frames), eased so it counts rather than jumps.
@@ -16,20 +16,16 @@ import "./splash.css";
  * <noscript> style hides it, and a CSS timer lifts it if scripts fail to run.
  */
 
-const MIN_SHOW_MS = 900; // never just a flash
+const MIN_SHOW_MS = 600; // never just a flash
 const MAX_WAIT_MS = 7000; // slow network: reveal anyway, the page keeps streaming
 const COUNT_MS = 260; // easing time constant for the displayed number
-const MIN_SPEED = 0.00045; // per ms: at least 45% a second when catching up
+const MIN_SPEED = 0.0015; // per ms: at least 150% a second when catching up (the count never lags)
 const WORD = "SENEVON";
-// Matches .splash__letter in splash.css: 0.15 s lead, 70 ms between letters, 0.9 s ease-out
-// each, which looks complete about two thirds of the way through
-const WORD_IN_MS = 150 + (WORD.length - 1) * 70 + 600; // the whole word reads as in
-const HOLD_MS = 1500; // wordmark stays this long before the curtain lifts
 
 export function Splash() {
   const rootRef = useRef<HTMLDivElement>(null);
   const numRef = useRef<HTMLSpanElement>(null);
-  const [phase, setPhase] = useState<"loading" | "brand" | "leaving" | "gone">("loading");
+  const [phase, setPhase] = useState<"loading" | "leaving" | "gone">("loading");
 
   useEffect(() => {
     const root = rootRef.current;
@@ -72,7 +68,7 @@ export function Splash() {
       shown = 1;
       lastPaint = -1;
       paint();
-      setPhase("brand");
+      setPhase("leaving"); // straight away: the site is ready
     };
 
     const tick = (now: number) => {
@@ -84,7 +80,8 @@ export function Splash() {
       shown += Math.max((goal - shown) * (1 - Math.exp(-dt / COUNT_MS)), MIN_SPEED * dt);
       if (shown > goal) shown = goal;
       paint();
-      if (armed && shown >= 1 && elapsed >= MIN_SHOW_MS) return leave();
+      // lift as soon as loading has really finished (the count jumps to 100 with it)
+      if (armed && (target >= 1 || elapsed > MAX_WAIT_MS) && elapsed >= MIN_SHOW_MS) return leave();
       raf = requestAnimationFrame(tick);
     };
 
@@ -107,13 +104,6 @@ export function Splash() {
       delete html.dataset.splash;
     };
   }, []);
-
-  // Wordmark: fade in, hold, then lift the curtain
-  useEffect(() => {
-    if (phase !== "brand") return;
-    const t = setTimeout(() => setPhase("leaving"), WORD_IN_MS + HOLD_MS);
-    return () => clearTimeout(t);
-  }, [phase]);
 
   // After the slide: unlock scrolling and remove the curtain
   useEffect(() => {
@@ -145,13 +135,7 @@ export function Splash() {
       <noscript>
         <style>{".splash{display:none}"}</style>
       </noscript>
-      <p className="splash__word">
-        {[...WORD].map((ch, i) => (
-          <span key={i} className="splash__letter" style={{ "--i": i } as React.CSSProperties}>
-            {ch}
-          </span>
-        ))}
-      </p>
+      <p className="splash__word">{WORD}</p>
       <span className="splash__corner">
         <span className="splash__count">
           <span ref={numRef} className="splash__num">

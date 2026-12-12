@@ -294,7 +294,7 @@ export function BuildReel() {
   }, [pinned]);
 
   return (
-    <section ref={sectionRef} className="reel" data-pinned={pinned ? "" : undefined} aria-labelledby="reel-title">
+    <section ref={sectionRef} className="reel" data-theme="dark" data-pinned={pinned ? "" : undefined} aria-labelledby="reel-title">
       <div ref={pinRef} className="reel__pin">
         <div className="container reel__inner">
           <p className="reel__eyebrow">What we build</p>

@@ -1,0 +1,104 @@
+/* Senevon in numbers: oversized figures on true black, Onest, orange at 50% opacity, -1px
+   letter spacing; each label under its figure.
+   Base = the figures, still (reduced motion, short screens, no JS).
+   [data-pinned] = scroll-played: black first, then the figures fade in one by one. */
+.numbers {
+  --orange: #ff6a1a;
+  --ink: #f4f3ef;
+  --ink-muted: rgb(244 243 239 / 0.62);
+
+  position: relative;
+  background: #000;
+  color: var(--ink);
+  padding-block: var(--section-space);
+  font-family: var(--font-onest), var(--font-sans);
+}
+
+.numbers__inner {
+  max-width: 86rem;
+}
+
+.numbers__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(2.5rem, 6svh, 4.5rem) clamp(1.5rem, 4vw, 4rem);
+  margin: 0;
+}
+
+.numbers__item {
+  display: flex;
+  flex-direction: column-reverse; /* figure on top, its label under it (dt stays first) */
+  gap: clamp(0.5rem, 1.5svh, 1rem);
+  min-width: 0;
+}
+
+/* the figure: oversized, orange at 50% opacity, -1px letter spacing */
+.numbers__value {
+  margin: 0;
+  font-size: clamp(4.5rem, 1rem + 11vw, 13rem);
+  font-weight: 600;
+  line-height: 0.85;
+  letter-spacing: -1px;
+  color: rgb(255 106 26 / 0.5);
+  white-space: nowrap;
+}
+
+.numbers__label {
+  font-size: clamp(1.2rem, 0.7rem + 1.4vw, 2.1rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 45rem) {
+  .numbers__list {
+    grid-template-columns: 1fr;
+    gap: clamp(1.75rem, 4svh, 2.5rem);
+  }
+
+  .numbers__value {
+    font-size: clamp(3.75rem, 21vw, 6rem);
+  }
+}
+
+/* ============================================================== pinned stage */
+.numbers[data-pinned] {
+  height: calc(100svh + var(--numbers-run, 150svh));
+  padding-block: 0;
+}
+
+.numbers[data-pinned] .numbers__pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.numbers[data-pinned] .numbers__inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.numbers[data-pinned] .numbers__list {
+  width: 100%;
+}
+
+.numbers[data-pinned] .numbers__item {
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+/* short screens: keep four figures inside the stage */
+@media (max-height: 760px) and (min-width: 45.01rem) {
+  .numbers[data-pinned] .numbers__value {
+    font-size: min(clamp(4.5rem, 1rem + 11vw, 13rem), 22svh);
+  }
+}
+
+@media (max-width: 45rem) {
+  .numbers[data-pinned] .numbers__value {
+    font-size: min(clamp(3.75rem, 21vw, 6rem), 11svh);
+  }
+}
