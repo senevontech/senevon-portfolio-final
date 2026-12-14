@@ -5,6 +5,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { BASE, startBlockup } from "@/components/blockup/engine";
 import { ContactButton } from "@/components/SiteModals";
 import { site } from "@/lib/content";
+import { trackLoad } from "@/lib/loading";
 import { onSmoothScroll, scrollToY } from "@/lib/smoothScroll";
 import { watchLayout } from "@/lib/watchLayout";
 import "./blockup-hero.css";
@@ -33,6 +34,9 @@ const FINAL_FROM = 0.88; // the energy wave has climbed the block: outro shows
 // captions take over
 const INTRO_END = 0.1;
 const TITLE = "Software that feels inevitable.";
+// the splash curtain's load task for the scene (lib/loading): it lifts once the scene is live
+const SCENE_TASK = "hero-blockup";
+const SCENE_WEIGHT = 3;
 
 const STAGES = [
   { n: "01", name: "Blueprint", line: "Every system starts as structure." },
@@ -56,25 +60,26 @@ export function BlockupHero() {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [loaded, setLoaded] = useState(0);
   const [progress, setProgress] = useState(0);
-  // "play" once the splash curtain lifts: the title arrives and the 3D scene starts
+  // "play" once the splash curtain lifts: the title arrives
   const [intro, setIntro] = useState<"wait" | "play" | null>(null);
-  const curtainUp = intro === "play";
 
   // The live scene and its scroll story run everywhere (phones get a lighter scene: see engine.ts);
   // people who ask for reduced motion get the still
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setAnimated(!motion.matches);
+    // the splash waits for the scene: register its task now, before the splash checks what
+    // it is waiting for (the engine reports progress into this same task)
+    if (!motion.matches) trackLoad(SCENE_TASK, SCENE_WEIGHT);
     sync();
     motion.addEventListener("change", sync);
     return () => motion.removeEventListener("change", sync);
   }, []);
 
-  // The 3D scene starts once the curtain lifts: setting it up (models, shaders) holds the main
-  // thread for a moment, which would otherwise keep the curtain down after the page has loaded.
-  // Meanwhile its matching still (the poster) shows, and the scene fades in over it when ready.
+  // The 3D scene loads behind the splash curtain, which counts its download and lifts once
+  // it is live (its shaders compile in the background, so the counter keeps moving)
   useEffect(() => {
-    if (!animated || !curtainUp) return;
+    if (!animated) return;
     const section = sectionRef.current;
     const canvas = canvasRef.current;
     if (!section || !canvas) return;
@@ -82,12 +87,12 @@ export function BlockupHero() {
     return startBlockup({
       section,
       canvas,
-      trackId: null, // the splash doesn't wait for the scene
+      trackId: SCENE_TASK,
       onStatus: setStatus,
       onLoad: setLoaded,
       onProgress: setProgress
     });
-  }, [animated, curtainUp]);
+  }, [animated]);
 
   // the intro copy shrinks toward the left edge with the scroll (written as --k, 0..1,
   // straight from the smoothed scroll: no re-render per frame)

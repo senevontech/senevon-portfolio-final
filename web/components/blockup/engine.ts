@@ -82,6 +82,7 @@ export type BlockupOptions = {
 export function startBlockup(opts: BlockupOptions): () => void {
   // null: don't hold the splash curtain for the scene (its matching still shows meanwhile)
   const report = opts.trackId === null ? () => {} : trackLoad(opts.trackId ?? "blockup-3d", 3);
+  // (the hero registers its task early with the same id and weight; trackLoad reuses it)
   const { section, canvas } = opts;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let disposed = false;
@@ -153,7 +154,9 @@ export function startBlockup(opts: BlockupOptions): () => void {
     const bump = () => {
       parts++;
       const p = Math.min(1, parts / partsTotal);
-      report(p);
+      // downloads are 90% of the work; the last 10% (building the scene, compiling its
+      // shaders) is reported when the first frame is drawn, so the splash lifts onto a live scene
+      report(p * 0.9);
       opts.onLoad?.(Math.round(p * 100));
     };
     const texLoader = new THREE.TextureLoader(manager);

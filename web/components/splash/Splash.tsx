@@ -7,8 +7,9 @@ import "./splash.css";
 /*
  * Splash curtain: solid orange over the page while it loads, the SENEVON wordmark fading in
  * (as one piece) in the middle, and an oversized percentage in the bottom-right corner that
- * grows more opaque as it counts up. The moment loading completes, the curtain slides up and
- * is removed: no hold.
+ * grows more opaque as it counts up. It counts everything the first screen needs, the hero's
+ * live 3D scene included, and the moment that is loaded the curtain slides up onto a ready
+ * page and is removed: no hold.
  *
  * The number follows real progress (document + images, fonts, and whatever the page
  * registers, e.g. the hero's first frames), eased so it counts rather than jumps.
@@ -17,7 +18,7 @@ import "./splash.css";
  */
 
 const MIN_SHOW_MS = 600; // never just a flash
-const MAX_WAIT_MS = 7000; // slow network: reveal anyway, the page keeps streaming
+const MAX_WAIT_MS = 15000; // slow network: reveal anyway (the hero's still shows until its scene is live)
 const COUNT_MS = 260; // easing time constant for the displayed number
 const MIN_SPEED = 0.0015; // per ms: at least 150% a second when catching up (the count never lags)
 const WORD = "SENEVON";
@@ -34,6 +35,7 @@ export function Splash() {
     if (!root || !num || !count) return;
     const html = document.documentElement;
     html.dataset.splash = ""; // locks scrolling while the curtain is down
+    root.dataset.live = ""; // the script runs: it lifts the curtain, not the CSS safety timer
 
     // Built-in tasks: the document with its images, and the fonts
     const doc = trackLoad("document", 2);
